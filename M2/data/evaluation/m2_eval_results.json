@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-20T12:12:53.436566",
+  "timestamp": "2026-11-23T12:45:01.710642+00:00",
   "total_profiles_evaluated": 5,
   "mean_rag_precision_at_5": 1.0,
   "mean_match_precision_at_5": 0.92,
@@ -29,51 +29,47 @@
       "actual_top_3": [
         {
           "rank": 1,
-          "title": "Agentic AI & Autonomous Systems Intern",
-          "company": "OpenAI",
-          "domain": "AI / Machine Learning & GenAI",
-          "score": 70.98,
-          "tier": "Good Match",
+          "title": "Analytics Engineering Intern",
+          "company": "Zerodha",
+          "domain": "Data Engineering & Analytics",
+          "score": 85.45,
+          "tier": "Strong Match",
           "matched_skills": [
+            "SQL",
             "Python",
-            "LangChain",
-            "FastAPI",
-            "Docker",
             "PostgreSQL",
+            "Git",
+            "Docker",
             "Linux"
           ],
-          "missing_required": [
-            "LLMs"
-          ],
-          "reasoning_snippet": "Candidate satisfies core technical requirements: Python, LangChain, FastAPI. Practical project evidence demonstrated in ..."
+          "missing_required": [],
+          "reasoning_snippet": "Candidate satisfies core technical requirements: SQL, Python, PostgreSQL, Git. Practical project evidence demonstrated i..."
         },
         {
           "rank": 2,
-          "title": "Agentic AI & Autonomous Systems Intern",
-          "company": "GitHub",
-          "domain": "AI / Machine Learning & GenAI",
-          "score": 70.36,
-          "tier": "Good Match",
+          "title": "Analytics Engineering Intern",
+          "company": "AMD",
+          "domain": "Data Engineering & Analytics",
+          "score": 84.79,
+          "tier": "Strong Match",
           "matched_skills": [
+            "SQL",
             "Python",
-            "LangChain",
-            "FastAPI",
-            "Docker",
             "PostgreSQL",
+            "Git",
+            "Docker",
             "Linux"
           ],
-          "missing_required": [
-            "LLMs"
-          ],
-          "reasoning_snippet": "Candidate satisfies core technical requirements: Python, LangChain, FastAPI. Practical project evidence demonstrated in ..."
+          "missing_required": [],
+          "reasoning_snippet": "Candidate satisfies core technical requirements: SQL, Python, PostgreSQL, Git. Practical project evidence demonstrated i..."
         },
         {
           "rank": 3,
           "title": "Agentic AI & Autonomous Systems Intern",
-          "company": "Uber",
+          "company": "OpenAI",
           "domain": "AI / Machine Learning & GenAI",
-          "score": 67.8,
-          "tier": "Good Match",
+          "score": 82.38,
+          "tier": "Strong Match",
           "matched_skills": [
             "Python",
             "LangChain",
@@ -113,8 +109,8 @@
           "title": "Distributed Systems Engineering Intern",
           "company": "MongoDB",
           "domain": "Backend & Distributed Systems",
-          "score": 72.27,
-          "tier": "Good Match",
+          "score": 87.56,
+          "tier": "Strong Match",
           "matched_skills": [
             "C++",
             "Linux",
@@ -129,10 +125,10 @@
         {
           "rank": 2,
           "title": "Distributed Systems Engineering Intern",
-          "company": "Atlassian",
+          "company": "Palantir Technologies",
           "domain": "Backend & Distributed Systems",
-          "score": 72.12,
-          "tier": "Good Match",
+          "score": 87.33,
+          "tier": "Strong Match",
           "matched_skills": [
             "C++",
             "Linux",
@@ -147,10 +143,10 @@
         {
           "rank": 3,
           "title": "Distributed Systems Engineering Intern",
-          "company": "Palantir Technologies",
+          "company": "Atlassian",
           "domain": "Backend & Distributed Systems",
-          "score": 71.89,
-          "tier": "Good Match",
+          "score": 87.31,
+          "tier": "Strong Match",
           "matched_skills": [
             "C++",
             "Linux",
@@ -186,9 +182,9 @@
         {
           "rank": 1,
           "title": "Modern Web Applications Intern (Next.js 15)",
-          "company": "Infosys",
+          "company": "Zerodha",
           "domain": "Full-Stack Web & Applications",
-          "score": 85.44,
+          "score": 93.66,
           "tier": "Strong Match",
           "matched_skills": [
             "Next.js",
@@ -205,30 +201,30 @@
         },
         {
           "rank": 2,
-          "title": "Modern Web Applications Intern (Next.js 15)",
-          "company": "Hugging Face",
+          "title": "Full-Stack Software Engineering Intern (React/Node)",
+          "company": "Palantir Technologies",
           "domain": "Full-Stack Web & Applications",
-          "score": 82.55,
+          "score": 93.43,
           "tier": "Strong Match",
           "matched_skills": [
-            "Next.js",
             "React",
             "TypeScript",
-            "TailwindCSS",
-            "PostgreSQL",
-            "Docker",
             "Node.js",
+            "PostgreSQL",
+            "Next.js",
+            "Docker",
+            "TailwindCSS",
             "Git"
           ],
           "missing_required": [],
-          "reasoning_snippet": "Candidate satisfies core technical requirements: Next.js, React, TypeScript, TailwindCSS. Practical project evidence dem..."
+          "reasoning_snippet": "Candidate satisfies core technical requirements: React, TypeScript, Node.js, PostgreSQL. Practical project evidence demo..."
         },
         {
           "rank": 3,
           "title": "Modern Web Applications Intern (Next.js 15)",
-          "company": "Zerodha",
+          "company": "Hugging Face",
           "domain": "Full-Stack Web & Applications",
-          "score": 82.14,
+          "score": 93.17,
           "tier": "Strong Match",
           "matched_skills": [
             "Next.js",
@@ -266,60 +262,63 @@
       "actual_top_3": [
         {
           "rank": 1,
-          "title": "Kubernetes & Container Platform Intern",
-          "company": "IBM",
+          "title": "DevSecOps & Platform Security Intern",
+          "company": "Intel",
           "domain": "Cloud, DevOps, Platform & SRE",
-          "score": 87.91,
+          "score": 91.61,
           "tier": "Strong Match",
           "matched_skills": [
-            "Docker",
-            "Kubernetes",
             "Linux",
+            "Docker",
             "Git",
-            "AWS",
             "CI/CD",
-            "Bash"
+            "AWS",
+            "Python",
+            "Bash",
+            "Kubernetes"
           ],
           "missing_required": [],
-          "reasoning_snippet": "Candidate satisfies core technical requirements: Docker, Kubernetes, Linux, Git. Practical project evidence demonstrated..."
+          "reasoning_snippet": "Candidate satisfies core technical requirements: Linux, Docker, Git, CI/CD. Practical project evidence demonstrated in '..."
         },
         {
           "rank": 2,
-          "title": "Kubernetes & Container Platform Intern",
-          "company": "AMD",
+          "title": "Site Reliability Engineering (SRE) Intern",
+          "company": "Canva",
           "domain": "Cloud, DevOps, Platform & SRE",
-          "score": 87.33,
+          "score": 91.21,
           "tier": "Strong Match",
           "matched_skills": [
+            "Linux",
+            "Python",
+            "Bash",
+            "Git",
             "Docker",
             "Kubernetes",
-            "Linux",
-            "Git",
             "AWS",
-            "CI/CD",
-            "Bash"
+            "CI/CD"
           ],
           "missing_required": [],
-          "reasoning_snippet": "Candidate satisfies core technical requirements: Docker, Kubernetes, Linux, Git. Practical project evidence demonstrated..."
+          "reasoning_snippet": "Candidate satisfies core technical requirements: Linux, Python, Bash, Git. Practical project evidence demonstrated in 'A..."
         },
         {
           "rank": 3,
-          "title": "Cloud Infrastructure & DevOps Intern",
-          "company": "Intel",
+          "title": "DevSecOps & Platform Security Intern",
+          "company": "Oracle",
           "domain": "Cloud, DevOps, Platform & SRE",
-          "score": 85.88,
+          "score": 91.2,
           "tier": "Strong Match",
           "matched_skills": [
-            "Docker",
             "Linux",
-            "AWS",
+            "Docker",
             "Git",
-            "Kubernetes",
             "CI/CD",
-            "Python"
+            "AWS",
+            "Python",
+            "Bash",
+            "Kubernetes"
           ],
           "missing_required": [],
-          "reasoning_snippet": "Candidate satisfies core technical requirements: Docker, Linux, AWS, Git. Practical project evidence demonstrated in 'Mu..."
+          "reasoning_snippet": "Candidate satisfies core technical requirements: Linux, Docker, Git, CI/CD. Practical project evidence demonstrated in '..."
         }
       ]
     },
@@ -347,7 +346,7 @@
           "title": "Data Engineering & ETL Pipelines Intern",
           "company": "Intel",
           "domain": "Data Engineering & Analytics",
-          "score": 95.51,
+          "score": 91.98,
           "tier": "Strong Match",
           "matched_skills": [
             "Python",
@@ -364,9 +363,9 @@
         {
           "rank": 2,
           "title": "Data Engineering & ETL Pipelines Intern",
-          "company": "Wipro",
+          "company": "Flipkart",
           "domain": "Data Engineering & Analytics",
-          "score": 95.13,
+          "score": 91.73,
           "tier": "Strong Match",
           "matched_skills": [
             "Python",
@@ -383,9 +382,9 @@
         {
           "rank": 3,
           "title": "Data Engineering & ETL Pipelines Intern",
-          "company": "Zomato",
+          "company": "Wipro",
           "domain": "Data Engineering & Analytics",
-          "score": 95.04,
+          "score": 91.5,
           "tier": "Strong Match",
           "matched_skills": [
             "Python",

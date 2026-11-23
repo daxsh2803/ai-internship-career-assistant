@@ -1,6 +1,6 @@
 # Milestone 2 — Evaluation Report: RAG Retrieval & Job-Resume Matching Engine
 
-**Date:** 2026-11-20 | **Evaluator:** Automated M2.4 Verification Suite | **Dataset:** 175 Curated Internship Postings
+**Date:** 2026-11-23 | **Evaluator:** Automated M2.4 Verification Suite | **Dataset:** 175 Curated Internship Postings
 
 ---
 
@@ -31,12 +31,12 @@ Milestone 2.4 evaluated the end-to-end performance of our local-first Hybrid RAG
 
 | Rank | Recommended Role | Company | Domain | Match Score | Tier | Matched Skills |
 | :---: | :--- | :--- | :--- | :---: | :---: | :--- |
-| #1 | **Agentic AI & Autonomous Systems Intern** | OpenAI | AI / Machine Learning & GenAI | **70.98%** | `Good Match` | Python, LangChain, FastAPI, Docker, PostgreSQL |
-| #2 | **Agentic AI & Autonomous Systems Intern** | GitHub | AI / Machine Learning & GenAI | **70.36%** | `Good Match` | Python, LangChain, FastAPI, Docker, PostgreSQL |
-| #3 | **Agentic AI & Autonomous Systems Intern** | Uber | AI / Machine Learning & GenAI | **67.80%** | `Good Match` | Python, LangChain, FastAPI, Docker, PostgreSQL |
+| #1 | **Analytics Engineering Intern** | Zerodha | Data Engineering & Analytics | **85.45%** | `Strong Match` | SQL, Python, PostgreSQL, Git, Docker |
+| #2 | **Analytics Engineering Intern** | AMD | Data Engineering & Analytics | **84.79%** | `Strong Match` | SQL, Python, PostgreSQL, Git, Docker |
+| #3 | **Agentic AI & Autonomous Systems Intern** | OpenAI | AI / Machine Learning & GenAI | **82.38%** | `Strong Match` | Python, LangChain, FastAPI, Docker, PostgreSQL |
 
 > **Grounded Reasoning Sample (Top-1 Match):**
-> *"Candidate satisfies core technical requirements: Python, LangChain, FastAPI. Practical project evidence demonstrated in ..."*
+> *"Candidate satisfies core technical requirements: SQL, Python, PostgreSQL, Git. Practical project evidence demonstrated i..."*
 
 ---
 
@@ -50,9 +50,9 @@ Milestone 2.4 evaluated the end-to-end performance of our local-first Hybrid RAG
 
 | Rank | Recommended Role | Company | Domain | Match Score | Tier | Matched Skills |
 | :---: | :--- | :--- | :--- | :---: | :---: | :--- |
-| #1 | **Distributed Systems Engineering Intern** | MongoDB | Backend & Distributed Systems | **72.27%** | `Good Match` | C++, Linux, Docker, Git, Apache Kafka |
-| #2 | **Distributed Systems Engineering Intern** | Atlassian | Backend & Distributed Systems | **72.12%** | `Good Match` | C++, Linux, Docker, Git, Apache Kafka |
-| #3 | **Distributed Systems Engineering Intern** | Palantir Technologies | Backend & Distributed Systems | **71.89%** | `Good Match` | C++, Linux, Docker, Git, Apache Kafka |
+| #1 | **Distributed Systems Engineering Intern** | MongoDB | Backend & Distributed Systems | **87.56%** | `Strong Match` | C++, Linux, Docker, Git, Apache Kafka |
+| #2 | **Distributed Systems Engineering Intern** | Palantir Technologies | Backend & Distributed Systems | **87.33%** | `Strong Match` | C++, Linux, Docker, Git, Apache Kafka |
+| #3 | **Distributed Systems Engineering Intern** | Atlassian | Backend & Distributed Systems | **87.31%** | `Strong Match` | C++, Linux, Docker, Git, Apache Kafka |
 
 > **Grounded Reasoning Sample (Top-1 Match):**
 > *"Candidate satisfies core technical requirements: C++, Linux, Docker, Git. Practical project evidence demonstrated in 'Di..."*
@@ -69,9 +69,9 @@ Milestone 2.4 evaluated the end-to-end performance of our local-first Hybrid RAG
 
 | Rank | Recommended Role | Company | Domain | Match Score | Tier | Matched Skills |
 | :---: | :--- | :--- | :--- | :---: | :---: | :--- |
-| #1 | **Modern Web Applications Intern (Next.js 15)** | Infosys | Full-Stack Web & Applications | **85.44%** | `Strong Match` | Next.js, React, TypeScript, TailwindCSS, PostgreSQL |
-| #2 | **Modern Web Applications Intern (Next.js 15)** | Hugging Face | Full-Stack Web & Applications | **82.55%** | `Strong Match` | Next.js, React, TypeScript, TailwindCSS, PostgreSQL |
-| #3 | **Modern Web Applications Intern (Next.js 15)** | Zerodha | Full-Stack Web & Applications | **82.14%** | `Strong Match` | Next.js, React, TypeScript, TailwindCSS, PostgreSQL |
+| #1 | **Modern Web Applications Intern (Next.js 15)** | Zerodha | Full-Stack Web & Applications | **93.66%** | `Strong Match` | Next.js, React, TypeScript, TailwindCSS, PostgreSQL |
+| #2 | **Full-Stack Software Engineering Intern (React/Node)** | Palantir Technologies | Full-Stack Web & Applications | **93.43%** | `Strong Match` | React, TypeScript, Node.js, PostgreSQL, Next.js |
+| #3 | **Modern Web Applications Intern (Next.js 15)** | Hugging Face | Full-Stack Web & Applications | **93.17%** | `Strong Match` | Next.js, React, TypeScript, TailwindCSS, PostgreSQL |
 
 > **Grounded Reasoning Sample (Top-1 Match):**
 > *"Candidate satisfies core technical requirements: Next.js, React, TypeScript, TailwindCSS. Practical project evidence dem..."*
@@ -88,12 +88,12 @@ Milestone 2.4 evaluated the end-to-end performance of our local-first Hybrid RAG
 
 | Rank | Recommended Role | Company | Domain | Match Score | Tier | Matched Skills |
 | :---: | :--- | :--- | :--- | :---: | :---: | :--- |
-| #1 | **Kubernetes & Container Platform Intern** | IBM | Cloud, DevOps, Platform & SRE | **87.91%** | `Strong Match` | Docker, Kubernetes, Linux, Git, AWS |
-| #2 | **Kubernetes & Container Platform Intern** | AMD | Cloud, DevOps, Platform & SRE | **87.33%** | `Strong Match` | Docker, Kubernetes, Linux, Git, AWS |
-| #3 | **Cloud Infrastructure & DevOps Intern** | Intel | Cloud, DevOps, Platform & SRE | **85.88%** | `Strong Match` | Docker, Linux, AWS, Git, Kubernetes |
+| #1 | **DevSecOps & Platform Security Intern** | Intel | Cloud, DevOps, Platform & SRE | **91.61%** | `Strong Match` | Linux, Docker, Git, CI/CD, AWS |
+| #2 | **Site Reliability Engineering (SRE) Intern** | Canva | Cloud, DevOps, Platform & SRE | **91.21%** | `Strong Match` | Linux, Python, Bash, Git, Docker |
+| #3 | **DevSecOps & Platform Security Intern** | Oracle | Cloud, DevOps, Platform & SRE | **91.20%** | `Strong Match` | Linux, Docker, Git, CI/CD, AWS |
 
 > **Grounded Reasoning Sample (Top-1 Match):**
-> *"Candidate satisfies core technical requirements: Docker, Kubernetes, Linux, Git. Practical project evidence demonstrated..."*
+> *"Candidate satisfies core technical requirements: Linux, Docker, Git, CI/CD. Practical project evidence demonstrated in '..."*
 
 ---
 
@@ -107,9 +107,9 @@ Milestone 2.4 evaluated the end-to-end performance of our local-first Hybrid RAG
 
 | Rank | Recommended Role | Company | Domain | Match Score | Tier | Matched Skills |
 | :---: | :--- | :--- | :--- | :---: | :---: | :--- |
-| #1 | **Data Engineering & ETL Pipelines Intern** | Intel | Data Engineering & Analytics | **95.51%** | `Strong Match` | Python, SQL, PostgreSQL, Docker, Linux |
-| #2 | **Data Engineering & ETL Pipelines Intern** | Wipro | Data Engineering & Analytics | **95.13%** | `Strong Match` | Python, SQL, PostgreSQL, Docker, Linux |
-| #3 | **Data Engineering & ETL Pipelines Intern** | Zomato | Data Engineering & Analytics | **95.04%** | `Strong Match` | Python, SQL, PostgreSQL, Docker, Linux |
+| #1 | **Data Engineering & ETL Pipelines Intern** | Intel | Data Engineering & Analytics | **91.98%** | `Strong Match` | Python, SQL, PostgreSQL, Docker, Linux |
+| #2 | **Data Engineering & ETL Pipelines Intern** | Flipkart | Data Engineering & Analytics | **91.73%** | `Strong Match` | Python, SQL, PostgreSQL, Docker, Linux |
+| #3 | **Data Engineering & ETL Pipelines Intern** | Wipro | Data Engineering & Analytics | **91.50%** | `Strong Match` | Python, SQL, PostgreSQL, Docker, Linux |
 
 > **Grounded Reasoning Sample (Top-1 Match):**
 > *"Candidate satisfies core technical requirements: Python, SQL, PostgreSQL, Docker. Practical project evidence demonstrate..."*

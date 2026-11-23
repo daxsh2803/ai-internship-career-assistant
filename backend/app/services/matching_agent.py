@@ -59,6 +59,7 @@ class JobResumeMatchingAgent:
         self.all_jobs: Dict[str, StandardJobPosting] = {
             j.id: j for j in self.dataset_loader.get_all_postings()
         }
+        self._job_embeddings: Dict[str, List[float]] = {}
 
     @classmethod
     def get_instance(cls, data_file: Optional[str] = None) -> "JobResumeMatchingAgent":
@@ -158,6 +159,13 @@ class JobResumeMatchingAgent:
 
         return " ".join(query_parts)
 
+    def _get_job_embedding(self, job: StandardJobPosting) -> List[float]:
+        if job.id not in self._job_embeddings:
+            req_str = ", ".join(job.required_skills)
+            job_text = f"Title: {job.job_title}. Company: {job.company}. Domain: {job.domain}. Required Skills: {req_str}. Description: {job.job_description}"
+            self._job_embeddings[job.id] = self.embedding_service.get_embedding(job_text)
+        return self._job_embeddings[job.id]
+
     def match_jobs(self, request: MatchRequest) -> MatchResponse:
         candidate = request.candidate_profile
         candidate_skills = self._extract_all_candidate_skills(candidate)
@@ -188,9 +196,21 @@ class JobResumeMatchingAgent:
                     continue
                 candidate_jobs_dict[jid] = (job, 0.45)
 
+        candidate_emb = self.embedding_service.get_embedding(search_query)
+
+        uncached_jobs = [j for j, _ in candidate_jobs_dict.values() if j.id not in self._job_embeddings]
+        if uncached_jobs:
+            texts = [
+                f"Title: {j.job_title}. Company: {j.company}. Domain: {j.domain}. Required Skills: {', '.join(j.required_skills)}. Description: {j.job_description}"
+                for j in uncached_jobs
+            ]
+            embs = self.embedding_service.get_embeddings(texts)
+            for j, emb in zip(uncached_jobs, embs):
+                self._job_embeddings[j.id] = emb
+
         evaluated_results: List[JobMatchResult] = []
 
-        for jid, (job, semantic_score) in candidate_jobs_dict.items():
+        for jid, (job, _) in candidate_jobs_dict.items():
             matched_req = [s for s in job.required_skills if self._match_skill(candidate_skills_norm, s)]
             missing_req = [s for s in job.required_skills if s not in matched_req]
             req_score = (len(matched_req) / max(1, len(job.required_skills))) * 100.0
@@ -201,7 +221,10 @@ class JobResumeMatchingAgent:
 
             proj_score = self._compute_project_score(candidate, job)
             edu_score = self._compute_education_score(candidate, job)
-            sem_score = min(100.0, max(0.0, semantic_score * 100.0))
+
+            job_emb = self._get_job_embedding(job)
+            cos_sim = self.embedding_service.cosine_similarity(candidate_emb, job_emb)
+            sem_score = min(100.0, max(0.0, cos_sim * 100.0))
 
             overall_score = (
                 0.35 * req_score

@@ -359,7 +359,7 @@ export const JobMatchesTab: React.FC<JobMatchesTabProps> = ({
             AI Job-Resume Matching Agent
           </CardTitle>
           <CardDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            35% Required Skills, 25% Projects, 20% Semantic, 10% Preferred Skills, 10% Education + LLM Reasoning
+            35% Required Skills, 25% Semantic Relevance, 20% Projects & Experience, 10% Preferred Skills, 10% Education + LLM Reasoning
           </CardDescription>
         </CardHeader>
 
@@ -687,7 +687,7 @@ export const JobMatchesTab: React.FC<JobMatchesTabProps> = ({
                         <div className="space-y-1">
                           <div className="flex justify-between text-[11px]">
                             <span className="text-slate-600 dark:text-slate-400">
-                              Projects & Experience (25% Weight)
+                              Projects & Experience (20% Weight)
                             </span>
                             <span className="font-semibold text-slate-900 dark:text-white">
                               {breakdown.projects_experience_score.toFixed(1)}%
@@ -706,7 +706,7 @@ export const JobMatchesTab: React.FC<JobMatchesTabProps> = ({
                         <div className="space-y-1">
                           <div className="flex justify-between text-[11px]">
                             <span className="text-slate-600 dark:text-slate-400">
-                              Semantic Relevance (20% Weight)
+                              Semantic Relevance (25% Weight)
                             </span>
                             <span className="font-semibold text-slate-900 dark:text-white">
                               {breakdown.semantic_relevance_score.toFixed(1)}%
