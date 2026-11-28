@@ -188,3 +188,110 @@ class RefineApplicationMaterialResponse(BaseModel):
     applied_changes: List[str] = Field(default_factory=list)
     grounding_preserved: bool = True
     rejected_unsupported_requests: List[str] = Field(default_factory=list)
+
+class InterviewQuestionCategory(str, Enum):
+    TECHNICAL = "technical"
+    RESUME_BASED = "resume_based"
+    PROJECT_BASED = "project_based"
+    ROLE_SPECIFIC = "role_specific"
+    HR_GENERAL = "hr_general"
+
+class InterviewQuestionItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    question_id: str
+    category: InterviewQuestionCategory
+    difficulty: str
+    question: str
+    target_skill_or_topic: str
+    why_asked: str
+    preparation_guidance: List[str] = Field(default_factory=list)
+    key_talking_points: List[str] = Field(default_factory=list)
+    common_pitfalls: List[str] = Field(default_factory=list)
+
+class RevisionTopicItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    topic: str
+    priority: str
+    source_basis: str
+    rationale: str
+    recommended_focus_areas: List[str] = Field(default_factory=list)
+    estimated_hours: float
+
+class InterviewPrepRequest(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    job_id: str
+    user_id: Optional[Union[uuid.UUID, str]] = None
+    resume_data: Optional[Union[CandidateProfile, Dict[str, Any]]] = None
+    resume_text: Optional[str] = None
+    skill_gap_summary: Optional[Dict[str, Any]] = None
+    questions_per_category: int = Field(default=2, ge=1, le=5)
+    use_llm: bool = False
+
+class InterviewPrepResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    job_id: str
+    job_title: str
+    company: str
+    candidate_name: str
+    domain: str
+    readiness_level: str
+    preparation_strategy: List[str] = Field(default_factory=list)
+    questions_by_category: Dict[str, List[InterviewQuestionItem]] = Field(default_factory=dict)
+    all_questions: List[InterviewQuestionItem] = Field(default_factory=list)
+    revision_topics: List[RevisionTopicItem] = Field(default_factory=list)
+    generation_mode: str
+
+class MockInterviewStartRequest(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    job_id: str
+    user_id: Optional[Union[uuid.UUID, str]] = None
+    resume_data: Optional[Union[CandidateProfile, Dict[str, Any]]] = None
+    resume_text: Optional[str] = None
+    num_questions: int = Field(default=5, ge=3, le=10)
+    focus_categories: Optional[List[InterviewQuestionCategory]] = None
+    use_llm: bool = False
+
+class MockInterviewStartResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    session_id: str
+    job_id: str
+    job_title: str
+    company: str
+    total_questions: int
+    current_question_index: int
+    current_question: InterviewQuestionItem
+    instructions: str
+
+class MockInterviewAnswerRequest(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    session_id: str
+    answer: str
+    use_llm: bool = False
+
+class AnswerEvaluation(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    score: float
+    verdict: str
+    strengths: List[str] = Field(default_factory=list)
+    improvements: List[str] = Field(default_factory=list)
+    missing_key_concepts: List[str] = Field(default_factory=list)
+    suggested_better_answer: str
+    follow_up_tip: str
+
+class MockInterviewAnswerResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    session_id: str
+    question_answered: InterviewQuestionItem
+    evaluation: AnswerEvaluation
+    is_completed: bool
+    next_question: Optional[InterviewQuestionItem] = None
+    overall_session_summary: Optional[Dict[str, Any]] = None
