@@ -9,6 +9,9 @@ from app.core.database import get_db
 from app.models.m3_schemas import (
     ApplicationCustomizationRequest,
     ApplicationCustomizationResponse,
+    AssistantSessionHistoryResponse,
+    CareerAssistantChatRequest,
+    CareerAssistantChatResponse,
     InterviewPrepRequest,
     InterviewPrepResponse,
     MockInterviewAnswerRequest,
@@ -23,6 +26,7 @@ from app.models.m3_schemas import (
 from app.schemas.job import StandardJobPosting
 from app.schemas.matching import CandidateProfile
 from app.services.candidate_service import CandidateService
+from app.services.career_assistant import ConversationalCareerAssistant
 from app.services.customization_agent import ResumeCoverLetterCustomizationAgent
 from app.services.dataset_loader import DatasetLoaderService
 from app.services.interview_prep_agent import InterviewPreparationAgent
@@ -602,3 +606,99 @@ async def evaluate_mock_interview_answer(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e),
         )
+
+@router.post("/assistant/chat", response_model=CareerAssistantChatResponse)
+async def chat_with_career_assistant(
+    req: CareerAssistantChatRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    assistant = ConversationalCareerAssistant.get_instance()
+    candidate: Optional[CandidateProfile] = None
+
+    if req.resume_data:
+        if isinstance(req.resume_data, CandidateProfile):
+            candidate = req.resume_data
+        elif isinstance(req.resume_data, dict):
+            candidate = CandidateProfile.model_validate(req.resume_data)
+    elif req.resume_text:
+        parsed = await ResumeParserService.parse_resume_text(req.resume_text)
+        candidate = CandidateProfile(
+            candidate_name=parsed.candidate_name,
+            email=parsed.email,
+            phone=parsed.phone,
+            university_name=parsed.university_name,
+            degree_major=parsed.degree_major,
+            gpa=parsed.gpa,
+            graduation_year=parsed.graduation_year,
+            batch=parsed.batch,
+            skills=[{"name": s.name, "category": s.category, "proficiency": s.proficiency} for s in parsed.skills],
+            educations=[e.model_dump() for e in parsed.educations],
+            projects=[p.model_dump() for p in parsed.projects],
+            work_experiences=[w.model_dump() for w in parsed.work_experiences],
+            certifications=parsed.certifications,
+        )
+    elif req.user_id:
+        try:
+            cand_uuid = uuid.UUID(str(req.user_id))
+            cand_service = CandidateService(db)
+            cand_record = await cand_service.get_candidate_by_user_id(cand_uuid)
+            if cand_record:
+                candidate = CandidateProfile(
+                    candidate_name="Registered Candidate",
+                    university_name=cand_record.university_name,
+                    degree_major=cand_record.degree_major,
+                    gpa=cand_record.gpa,
+                    graduation_year=cand_record.graduation_year,
+                    skills=[{"name": s.name, "category": s.category, "proficiency": s.proficiency} for s in cand_record.skills],
+                    educations=[e.model_dump() for e in cand_record.educations],
+                    projects=[p.model_dump() for p in cand_record.projects],
+                    work_experiences=[w.model_dump() for w in cand_record.work_experiences],
+                )
+        except Exception:
+            candidate = None
+    elif req.session_id and req.session_id in assistant._sessions:
+        candidate = assistant._sessions[req.session_id].get("candidate_profile")
+
+    if not candidate:
+        candidate = CandidateProfile(
+            candidate_name="Aspiring Engineering Candidate",
+            university_name="Engineering University",
+            degree_major="Computer Science and Engineering",
+            graduation_year=2026,
+            skills=["Python", "FastAPI", "Docker", "PostgreSQL", "Linux", "Git"],
+        )
+
+    return assistant.chat(
+        candidate=candidate,
+        message=req.message,
+        session_id=req.session_id,
+        selected_job_id=req.selected_job_id,
+        compare_job_ids=req.compare_job_ids,
+        use_llm=req.use_llm,
+    )
+
+@router.get("/assistant/session/{session_id}", response_model=AssistantSessionHistoryResponse)
+async def get_assistant_session_history(
+    session_id: str,
+):
+    assistant = ConversationalCareerAssistant.get_instance()
+    res = assistant.get_session_history(session_id)
+    if not res:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Assistant session '{session_id}' not found.",
+        )
+    return res
+
+@router.delete("/assistant/session/{session_id}")
+async def delete_assistant_session(
+    session_id: str,
+):
+    assistant = ConversationalCareerAssistant.get_instance()
+    success = assistant.delete_session(session_id)
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Assistant session '{session_id}' not found.",
+        )
+    return {"status": "deleted", "session_id": session_id}

@@ -295,3 +295,59 @@ class MockInterviewAnswerResponse(BaseModel):
     is_completed: bool
     next_question: Optional[InterviewQuestionItem] = None
     overall_session_summary: Optional[Dict[str, Any]] = None
+
+class AssistantIntent(str, Enum):
+    RECOMMEND_INTERNSHIPS = "recommend_internships"
+    EXPLAIN_MATCH = "explain_match"
+    EXPLAIN_SKILL_GAPS = "explain_skill_gaps"
+    SUGGEST_EMPLOYABILITY_IMPROVEMENTS = "suggest_employability_improvements"
+    CUSTOMIZE_APPLICATION = "customize_application"
+    GENERATE_INTERVIEW_PREP = "generate_interview_prep"
+    ANSWER_JOB_REQUIREMENTS = "answer_job_requirements"
+    COMPARE_INTERNSHIPS = "compare_internships"
+    APPLICATION_DECISION_SUPPORT = "application_decision_support"
+    GENERAL_CAREER_GUIDANCE = "general_career_guidance"
+
+class ChatMessage(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    role: str
+    content: str
+    timestamp: str
+    detected_intent: Optional[AssistantIntent] = None
+    referenced_job_ids: List[str] = Field(default_factory=list)
+
+class CareerAssistantChatRequest(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    session_id: Optional[str] = None
+    message: str
+    user_id: Optional[Union[uuid.UUID, str]] = None
+    resume_data: Optional[Union[CandidateProfile, Dict[str, Any]]] = None
+    resume_text: Optional[str] = None
+    selected_job_id: Optional[str] = None
+    compare_job_ids: Optional[List[str]] = None
+    use_llm: bool = False
+
+class CareerAssistantChatResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    session_id: str
+    turn_number: int
+    detected_intent: AssistantIntent
+    agents_invoked: List[str] = Field(default_factory=list)
+    reply: str
+    referenced_jobs: List[Dict[str, Any]] = Field(default_factory=list)
+    structured_data: Optional[Dict[str, Any]] = None
+    suggested_follow_ups: List[str] = Field(default_factory=list)
+    context_snapshot: Dict[str, Any] = Field(default_factory=dict)
+    generation_mode: str
+
+class AssistantSessionHistoryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    session_id: str
+    candidate_name: str
+    active_job_id: Optional[str] = None
+    discussed_job_ids: List[str] = Field(default_factory=list)
+    messages: List[ChatMessage] = Field(default_factory=list)

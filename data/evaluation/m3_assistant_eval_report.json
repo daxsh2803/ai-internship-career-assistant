@@ -1,0 +1,359 @@
+{
+  "timestamp": "2026-11-28T07:04:59.675433+00:00",
+  "profiles_evaluated": 3,
+  "total_dialogue_turns": 18,
+  "overall_score": 99.5,
+  "metrics": {
+    "Response Relevance": 100.0,
+    "Personalization": 96.7,
+    "Accuracy": 100.0,
+    "Consistency": 100.0,
+    "Quality of Career Recommendations": 100.0,
+    "Context Retention": 100.0,
+    "Helpfulness of Explanations": 100.0
+  },
+  "thresholds": {
+    "Response Relevance": 85.0,
+    "Personalization": 85.0,
+    "Accuracy": 95.0,
+    "Consistency": 90.0,
+    "Quality of Career Recommendations": 85.0,
+    "Context Retention": 90.0,
+    "Helpfulness of Explanations": 85.0
+  },
+  "per_profile_reports": [
+    {
+      "candidate_name": "Daksh Singh",
+      "session_id": "sess_6b300c5e66e3",
+      "turns_evaluated": 6,
+      "turns": [
+        {
+          "turn": 1,
+          "user_message": "Recommend top tech internships aligned with my skillset",
+          "detected_intent": "recommend_internships",
+          "expected_intent": "recommend_internships",
+          "agents_invoked": [
+            "HybridRetrievalService",
+            "JobResumeMatchingAgent"
+          ],
+          "active_job_id": "job_020",
+          "referenced_jobs_count": 5,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 100.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        },
+        {
+          "turn": 2,
+          "user_message": "Why is the first one a good match for me?",
+          "detected_intent": "explain_match",
+          "expected_intent": "explain_match",
+          "agents_invoked": [
+            "JobResumeMatchingAgent"
+          ],
+          "active_job_id": "job_020",
+          "referenced_jobs_count": 1,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 100.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        },
+        {
+          "turn": 3,
+          "user_message": "What are my skill gaps for it?",
+          "detected_intent": "explain_skill_gaps",
+          "expected_intent": "explain_skill_gaps",
+          "agents_invoked": [
+            "SkillGapAgent"
+          ],
+          "active_job_id": "job_020",
+          "referenced_jobs_count": 1,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 70.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        },
+        {
+          "turn": 4,
+          "user_message": "What skills or projects should I build to improve my employability?",
+          "detected_intent": "suggest_employability_improvements",
+          "expected_intent": "suggest_employability_improvements",
+          "agents_invoked": [
+            "SkillGapAgent",
+            "DatasetLoaderService"
+          ],
+          "active_job_id": "job_020",
+          "referenced_jobs_count": 1,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 100.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        },
+        {
+          "turn": 5,
+          "user_message": "Help me customize my resume for this role",
+          "detected_intent": "customize_application",
+          "expected_intent": "customize_application",
+          "agents_invoked": [
+            "ResumeCoverLetterCustomizationAgent"
+          ],
+          "active_job_id": "job_020",
+          "referenced_jobs_count": 1,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 100.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        },
+        {
+          "turn": 6,
+          "user_message": "Give me an interview prep plan for it",
+          "detected_intent": "generate_interview_prep",
+          "expected_intent": "generate_interview_prep",
+          "agents_invoked": [
+            "InterviewPreparationAgent"
+          ],
+          "active_job_id": "job_020",
+          "referenced_jobs_count": 1,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 100.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        }
+      ]
+    },
+    {
+      "candidate_name": "Aarav Sharma",
+      "session_id": "sess_2b11b4f41644",
+      "turns_evaluated": 6,
+      "turns": [
+        {
+          "turn": 1,
+          "user_message": "Recommend top tech internships aligned with my skillset",
+          "detected_intent": "recommend_internships",
+          "expected_intent": "recommend_internships",
+          "agents_invoked": [
+            "HybridRetrievalService",
+            "JobResumeMatchingAgent"
+          ],
+          "active_job_id": "job_028",
+          "referenced_jobs_count": 5,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 100.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        },
+        {
+          "turn": 2,
+          "user_message": "Why is the first one a good match for me?",
+          "detected_intent": "explain_match",
+          "expected_intent": "explain_match",
+          "agents_invoked": [
+            "JobResumeMatchingAgent"
+          ],
+          "active_job_id": "job_028",
+          "referenced_jobs_count": 1,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 100.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        },
+        {
+          "turn": 3,
+          "user_message": "What are my skill gaps for it?",
+          "detected_intent": "explain_skill_gaps",
+          "expected_intent": "explain_skill_gaps",
+          "agents_invoked": [
+            "SkillGapAgent"
+          ],
+          "active_job_id": "job_028",
+          "referenced_jobs_count": 1,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 100.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        },
+        {
+          "turn": 4,
+          "user_message": "What skills or projects should I build to improve my employability?",
+          "detected_intent": "suggest_employability_improvements",
+          "expected_intent": "suggest_employability_improvements",
+          "agents_invoked": [
+            "SkillGapAgent",
+            "DatasetLoaderService"
+          ],
+          "active_job_id": "job_028",
+          "referenced_jobs_count": 1,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 100.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        },
+        {
+          "turn": 5,
+          "user_message": "Help me customize my resume for this role",
+          "detected_intent": "customize_application",
+          "expected_intent": "customize_application",
+          "agents_invoked": [
+            "ResumeCoverLetterCustomizationAgent"
+          ],
+          "active_job_id": "job_028",
+          "referenced_jobs_count": 1,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 100.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        },
+        {
+          "turn": 6,
+          "user_message": "Give me an interview prep plan for it",
+          "detected_intent": "generate_interview_prep",
+          "expected_intent": "generate_interview_prep",
+          "agents_invoked": [
+            "InterviewPreparationAgent"
+          ],
+          "active_job_id": "job_028",
+          "referenced_jobs_count": 1,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 100.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        }
+      ]
+    },
+    {
+      "candidate_name": "Sneha Patel",
+      "session_id": "sess_aad44f18a605",
+      "turns_evaluated": 6,
+      "turns": [
+        {
+          "turn": 1,
+          "user_message": "Recommend top tech internships aligned with my skillset",
+          "detected_intent": "recommend_internships",
+          "expected_intent": "recommend_internships",
+          "agents_invoked": [
+            "HybridRetrievalService",
+            "JobResumeMatchingAgent"
+          ],
+          "active_job_id": "job_173",
+          "referenced_jobs_count": 5,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 100.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        },
+        {
+          "turn": 2,
+          "user_message": "Why is the first one a good match for me?",
+          "detected_intent": "explain_match",
+          "expected_intent": "explain_match",
+          "agents_invoked": [
+            "JobResumeMatchingAgent"
+          ],
+          "active_job_id": "job_173",
+          "referenced_jobs_count": 1,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 100.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        },
+        {
+          "turn": 3,
+          "user_message": "What are my skill gaps for it?",
+          "detected_intent": "explain_skill_gaps",
+          "expected_intent": "explain_skill_gaps",
+          "agents_invoked": [
+            "SkillGapAgent"
+          ],
+          "active_job_id": "job_173",
+          "referenced_jobs_count": 1,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 70.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        },
+        {
+          "turn": 4,
+          "user_message": "What skills or projects should I build to improve my employability?",
+          "detected_intent": "suggest_employability_improvements",
+          "expected_intent": "suggest_employability_improvements",
+          "agents_invoked": [
+            "SkillGapAgent",
+            "DatasetLoaderService"
+          ],
+          "active_job_id": "job_173",
+          "referenced_jobs_count": 1,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 100.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        },
+        {
+          "turn": 5,
+          "user_message": "Help me customize my resume for this role",
+          "detected_intent": "customize_application",
+          "expected_intent": "customize_application",
+          "agents_invoked": [
+            "ResumeCoverLetterCustomizationAgent"
+          ],
+          "active_job_id": "job_173",
+          "referenced_jobs_count": 1,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 100.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        },
+        {
+          "turn": 6,
+          "user_message": "Give me an interview prep plan for it",
+          "detected_intent": "generate_interview_prep",
+          "expected_intent": "generate_interview_prep",
+          "agents_invoked": [
+            "InterviewPreparationAgent"
+          ],
+          "active_job_id": "job_173",
+          "referenced_jobs_count": 1,
+          "metrics": {
+            "relevance": 100.0,
+            "personalization": 100.0,
+            "accuracy": 100.0,
+            "helpfulness": 100.0
+          }
+        }
+      ]
+    }
+  ]
+}
