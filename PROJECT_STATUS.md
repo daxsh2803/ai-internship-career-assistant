@@ -1,9 +1,8 @@
-# Project Status: AI-Powered Internship Application and Career Assistance Platform
+# Project Status: InternAI Springboard — AI-Powered Internship Application & Career Intelligence Platform
 
-**Last Updated:** November 16, 2026  
-**Milestone 1 Status:** 100% Completed, Verified & Finalized for Submission (M1.1, M1.2, M1.3)  
-**Current Milestone:** Milestone 1 Final Submission Ready / Milestone 2 Initiated  
-**Quality & Validation:** All Proof of Concept (PoC) Tests Passed (100% Assertions Verified)  
+**Last Updated:** November 30, 2026  
+**Platform Status:** Milestones 1, 2 & 3 Completed, Verified & Signed Off (`2026-11-30`)  
+**Quality & Validation:** M1 PoC Tests Passed (100%) | M2 Benchmarks Passed (100% RAG P@5, 92% Match P@5) | M3 Suite Passed (`16/16` unit & endpoint tests + `99.5%` Career Assistant evaluation + clean Next.js `15.5.29` build)
 
 ---
 
@@ -18,141 +17,41 @@ gantt
     M1.2 System Architecture & Specification       :done,    m1_2, 2026-11-16, 2026-11-16
     M1.3 Proof of Concept (PoC) Implementation     :done,    m1_3, 2026-11-16, 2026-11-16
     section Milestone 2
-    M2.1 Backend & Database Infrastructure         :done,    m2_1, 2026-11-16, 2026-11-16
-    M2.2 Next.js Frontend Development              :done,    m2_2, 2026-11-16, 2026-11-16
-    M2.3 Multi-Agent Implementation (LangGraph)    :active,  m2_3, 2026-11-17, 2026-11-25
+    M2.1 Curated Dataset & Section Chunking        :done,    m2_1, 2026-11-19, 2026-11-19
+    M2.2 Hybrid RAG Retrieval Engine               :done,    m2_2, 2026-11-19, 2026-11-23
+    M2.3 Job-Resume Matching Agent & Hub UI        :done,    m2_3, 2026-11-23, 2026-11-25
+    M2.4 Benchmark Evaluation & Polish             :done,    m2_4, 2026-11-25, 2026-11-26
     section Milestone 3
-    M3.1 Advanced Feature Development & Polish     :         m3_1, 2026-11-26, 2026-12-05
-    section Milestone 4
-    M4.1 Evaluation, Deployment & Final Audit      :         m4_1, 2026-12-06, 2026-12-15
+    M3.1 Skill Gap Analysis Agent                  :done,    m3_1, 2026-11-27, 2026-11-27
+    M3.2 Resume & Cover Letter Customizer          :done,    m3_2, 2026-11-27, 2026-11-27
+    M3.3 Interview Prep & Mock Interview Sandbox   :done,    m3_3, 2026-11-28, 2026-11-28
+    M3.4 Conversational Career Assistant           :done,    m3_4, 2026-11-28, 2026-11-28
+    M3.5 Unified Next.js UI, E2E Fixes & Closure   :done,    m3_5, 2026-11-29, 2026-11-30
 ```
 
 ---
 
-## 2. Completed Tasks
+## 2. Completed Deliverables
 
-### Milestone 1.1 — Research & Technical Understanding (Completed & Pushed)
-- [x] **Internship Application Workflow Research:** 8-stage lifecycle analysis, ATS friction points, AI automation touchpoints.
-  - *Artifact:* [`docs/research/internship-workflow.md`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/docs/research/internship-workflow.md)
-- [x] **RAG Architecture & Technical Design:** Section-aware structural chunking, verified MTEB benchmarks, hybrid search (HNSW + BM25 via RRF), Cross-Encoder re-ranking, RAG Triad guardrails.
-  - *Artifact:* [`docs/research/rag-architecture.md`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/docs/research/rag-architecture.md)
-- [x] **Multi-Agent Architectural Patterns:** Hub-and-spoke supervisor, 6 core agent specifications, shared Pydantic state, HITL breakpoints.
-  - *Artifact:* [`docs/research/multi-agent-patterns.md`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/docs/research/multi-agent-patterns.md)
-- [x] **Technology Stack Evaluation:** Zero-cost local-first evaluation across 11 technical domains (PostgreSQL 16 + pgvector, Ollama, Next.js 15+, FastAPI).
-  - *Artifact:* [`docs/research/technology-evaluation.md`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/docs/research/technology-evaluation.md)
-- [x] **Executive Synthesis & Quality Refinements:** Synthesized architectural findings, employer screening findings (HBS Fuller et al., 2021), verified MTEB numbers.
-  - *Artifact:* [`docs/research/M1.1-summary.md`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/docs/research/M1.1-summary.md)
+### Milestone 1 — Foundation & Candidate Understanding (Completed `2026-11-18`)
+- [x] Research specifications (`docs/research/`), 8-layer modular monolith architecture & PostgreSQL + `pgvector` schema (`docs/architecture/`), and PyMuPDF layout-aware PoC validation (`tests/poc/`).
 
-### Milestone 1.2 — System Architecture Design (Completed & Pushed)
-- [x] **System Architecture Specification:**
-  - Designed component topology across 8 layers: Client (Next.js 15+), API (FastAPI), Storage (PostgreSQL 16 + pgvector), Local Inference (Ollama/LiteLLM), Local File Storage (`./data/uploads/resumes/`), RAG Pipeline, AI Agent Layer (LangGraph), Application Tracking Module.
-  - Formulated single `docker-compose.yml` multi-container development and deployment topology.
-  - *Artifact:* [`docs/architecture/system-architecture.md`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/docs/architecture/system-architecture.md)
-- [x] **Granular Multi-Agent Specifications:**
-  - Defined strict Pydantic input/output contracts, scoped tools, RAG dependencies, inter-agent state passing, and execution traces for all 6 agents:
-    1. *Job-Resume Matching Agent*
-    2. *Skill Gap Agent*
-    3. *Resume Agent*
-    4. *Cover Letter Agent*
-    5. *Interview Agent*
-    6. *Career Assistant*
-  - Designed `AgentState` schema, 15-step recursion limit, and Human-in-the-Loop review breakpoints.
-  - *Artifact:* [`docs/architecture/agent-specifications.md`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/docs/architecture/agent-specifications.md)
-- [x] **Database Schema & Data Modeling:**
-  - Formulated complete PostgreSQL 16 DDL script with `uuid-ossp` and `vector` extensions.
-  - Designed relational tables (`users`, `candidates`, `educations`, `projects`, `skills`, `jobs`, `applications`, `stage_history`, `interviews`).
-  - Integrated `vector(384)` columns with HNSW cosine distance indexing (`m=16, ef_construction=64`) and full-text search GIN indexing on `tsvector`.
-  - Built comprehensive Entity-Relationship (ER) diagram and data dictionary.
-  - *Artifact:* [`docs/architecture/data-schema.md`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/docs/architecture/data-schema.md)
-- [x] **Resume Ingestion & Processing Data Flow:**
-  - Mapped step-by-step pipeline: Raw file upload $\rightarrow$ SHA-256 deduplication $\rightarrow$ PyMuPDF layout-aware coordinate extraction $\rightarrow$ Local LLM/Instructor Pydantic parsing $\rightarrow$ ESCO taxonomy normalization $\rightarrow$ Section-aware structural chunking $\rightarrow$ Dense vector embedding (`bge-small-en-v1.5`) $\rightarrow$ Atomic PostgreSQL transaction persistence.
-  - Documented failure recovery, data validation rules, and sequence diagrams.
-  - *Artifact:* [`docs/architecture/data-flow.md`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/docs/architecture/data-flow.md)
-- [x] **Architectural Executive Synthesis:**
-  - Synthesized M1.2 deliverables, verified zero-cost local-first compliance, established traceability to M1.1 findings, and constructed M1.3 transition roadmap.
-  - *Artifact:* [`docs/architecture/M1.2-summary.md`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/docs/architecture/M1.2-summary.md)
+### Milestone 2 — Hybrid RAG & Job-Resume Matching (Completed `2026-11-26`)
+- [x] Curated **175 tech internships** across 7 domains (`data/jobs/internships_curated.json`, `.csv`), chunked into **700 ChromaDB chunks** (`backend/app/services/chunking_service.py`).
+- [x] Dual-channel Hybrid RAG (`all-MiniLM-L6-v2` + Okapi BM25 + RRF $k=60$ + `ms-marco-MiniLM-L-6-v2` Cross-Encoder) achieving `100.0%` Mean RAG P@5 and `92.0%` Matching P@5.
+- [x] Integrated **Semantic Search** and **AI Job Matches** tabs into the unified Candidate & Matching Hub ([`frontend/app/page.tsx`](frontend/app/page.tsx)).
 
-### Milestone 1.3 — Proof of Concept (PoC) Implementation (Completed & Validated)
-- [x] **Dependency Specification:** Defined core Python dependencies in `requirements.txt` pinning FastAPI, Pydantic, PyMuPDF, SentenceTransformers, SQLAlchemy, pgvector, LangGraph, and Instructor.
-  - *Artifact:* [`requirements.txt`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/requirements.txt)
-- [x] **PoC 1 — Layout-Aware PDF Extraction:** Implemented PyMuPDF bounding-box extraction, column partitioning, and vertical sorting. 100% assertions passed; reading order verified without column interleaving.
-  - *Artifact:* [`tests/poc/test_pdf_extraction.py`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/tests/poc/test_pdf_extraction.py)
-- [x] **PoC 2 — Structured Profile Parsing & Pydantic v2 Validation:** Validated `CandidateProfile`, `Education`, `Project`, and `WorkExperience` domain models. Trapped invalid GPA and malformed data.
-  - *Artifact:* [`tests/poc/test_profile_parsing.py`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/tests/poc/test_profile_parsing.py)
-- [x] **PoC 3 — Two-Stage Hybrid Retrieval & Re-Ranking:** Evaluated BM25 lexical scoring, dense vector similarity, and Reciprocal Rank Fusion (RRF with $k=60$). Backend projects strictly dominated top 2 ranks.
-  - *Artifact:* [`tests/poc/test_hybrid_matching.py`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/tests/poc/test_hybrid_matching.py)
-- [x] **PoC 4 — LangGraph Multi-Agent Pipeline Execution:** Compiled and executed a two-agent `StateGraph` (`matching_agent` $\rightarrow$ `skill_gap_agent`). Verified state passing, score computation (76/100), and 18-hour 3-phase roadmap generation.
-  - *Artifact:* [`tests/poc/test_agent_graph.py`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/tests/poc/test_agent_graph.py)
-- [x] **PoC Execution Results & Findings Report:** Comprehensive report detailing test outputs, performance metrics, and adjustments for Milestone 2.
-  - *Artifact:* [`docs/architecture/M1.3-poc-results.md`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/docs/architecture/M1.3-poc-results.md)
-
-### Milestone 2.1 — Backend API & Database Service Layer (Completed & Validated)
-- [x] **Local Infrastructure & Docker Compose:** Configured `docker-compose.yml` with PostgreSQL 16 + pgvector (`5432`), native Ollama service (`11434`), and FastAPI backend container (`8000`).
-  - *Artifact:* [`docker-compose.yml`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/docker-compose.yml)
-  - *Artifact:* [`backend/Dockerfile`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/backend/Dockerfile)
-- [x] **Core Configuration & Security Layer:** Type-safe settings via Pydantic Settings v2, NIST-compliant PBKDF2 password hashing, and HS256 JWT authentication tokens with HTTP Bearer guards.
-  - *Artifact:* [`backend/app/core/config.py`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/backend/app/core/config.py)
-  - *Artifact:* [`backend/app/core/database.py`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/backend/app/core/database.py)
-  - *Artifact:* [`backend/app/core/security.py`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/backend/app/core/security.py)
-- [x] **SQLAlchemy 2.0 Async ORM Domain Models:** Implemented all 14 domain entities matching M1.2 schema (`users`, `candidates`, `resumes`, `resume_sections`, `skills`, `candidate_skills`, `educations`, `projects`, `work_experiences`, `jobs`, `job_requirements`, `resume_tailored_versions`, `applications`, `application_stage_history`, `interviews`) with `Vector(384)` mapping.
-  - *Artifact:* [`backend/app/models/`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/backend/app/models/)
-- [x] **Alembic Database Migration Architecture:** Initialized async migration environment with automatic `uuid-ossp` and `vector` extension creation and HNSW vector similarity indexes.
-  - *Artifact:* [`backend/alembic.ini`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/backend/alembic.ini)
-  - *Artifact:* [`backend/alembic/env.py`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/backend/alembic/env.py)
-  - *Artifact:* [`backend/alembic/versions/001_initial_schema.py`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/backend/alembic/versions/001_initial_schema.py)
-- [x] **Data Access Repositories (CRUD):** Implemented Clean Architecture async repository pattern for `UserRepository`, `CandidateRepository`, `ResumeRepository`, `JobRepository`, and `ApplicationRepository`.
-  - *Artifact:* [`backend/app/repositories/`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/backend/app/repositories/)
-- [x] **Business Logic Services:** Built integrated services for filesystem storage, PyMuPDF layout-aware coordinate extraction, local `bge-small-en-v1.5` dense embeddings, resume parsing, candidate profile management, job discovery, and application tracking.
-  - *Artifact:* [`backend/app/services/`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/backend/app/services/)
-- [x] **FastAPI API v1 Routers:** Exposed endpoints for `/api/v1/auth`, `/api/v1/profiles` (with `/resume/upload`), `/api/v1/jobs`, and `/api/v1/applications` (with `/kanban`).
-  - *Artifact:* [`backend/app/api/v1/`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/backend/app/api/v1/)
-  - *Artifact:* [`backend/app/main.py`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/backend/app/main.py)
-- [x] **Unit & Integration Test Suite:** Executed test validation suite verifying health check, JWT lifecycle, Pydantic schemas, PyMuPDF extraction, dense embeddings, and structured parsing with 100% assertions passing.
-  - *Artifact:* [`backend/tests/run_tests.py`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/backend/tests/run_tests.py)
-
-### Milestone 2.2 — Next.js 15+ Frontend Development (Completed & Validated)
-- [x] **Core Workspace & Next.js 15 App Router:** Initialized modern React 19, TypeScript, and Tailwind CSS web application structure with strict type-checking.
-  - *Artifact:* [`frontend/package.json`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/frontend/package.json)
-  - *Artifact:* [`frontend/tsconfig.json`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/frontend/tsconfig.json)
-  - *Artifact:* [`frontend/tailwind.config.ts`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/frontend/tailwind.config.ts)
-  - *Artifact:* [`frontend/app/globals.css`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/frontend/app/globals.css)
-- [x] **Type-Safe API Client & Auth Context:** Built HTTP client wrapper with automatic JWT Bearer token injection, session hydration, and React 19 `AuthContext`.
-  - *Artifact:* [`frontend/lib/types.ts`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/frontend/lib/types.ts)
-  - *Artifact:* [`frontend/lib/api-client.ts`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/frontend/lib/api-client.ts)
-  - *Artifact:* [`frontend/lib/auth-context.tsx`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/frontend/lib/auth-context.tsx)
-- [x] **Responsive Shell & Navigation:** Implemented sticky `Navbar` with user session states and `Sidebar` with live local stack telemetry (PostgreSQL :5432, Ollama :11434, FastAPI :8000).
-  - *Artifact:* [`frontend/components/layout/Navbar.tsx`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/frontend/components/layout/Navbar.tsx)
-  - *Artifact:* [`frontend/components/layout/Sidebar.tsx`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/frontend/components/layout/Sidebar.tsx)
-  - *Artifact:* [`frontend/app/layout.tsx`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/frontend/app/layout.tsx)
-- [x] **Accessible UI Component Library:** Created modular primitives for `Button`, `Card`, `Badge`, `Input`, `Modal`, and drag-and-drop `Dropzone`.
-  - *Artifact:* [`frontend/components/ui/`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/frontend/components/ui/)
-- [x] **Dashboard Overview Page (`/`):** Built telemetry dashboard with hero welcome, 4 KPI cards (Semantic Fit, Active Postings, Tracked Applications, Normalized Skills), and zero-cost local architecture guarantees.
-  - *Artifact:* [`frontend/app/page.tsx`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/frontend/app/page.tsx)
-- [x] **Student Profile Studio (`/profile`):** Built academic credentials manager, drag-and-drop resume PDF upload dropzone, ESCO skill badges viewer, and extracted project portfolio.
-  - *Artifact:* [`frontend/app/profile/page.tsx`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/frontend/app/profile/page.tsx)
-- [x] **Hybrid Job Discovery Feed (`/jobs`):** Built faceted query bar with remote role toggling, job cards with semantic match fit badges (`bge-small-en-v1.5`), and quick-apply modal.
-  - *Artifact:* [`frontend/app/jobs/page.tsx`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/frontend/app/jobs/page.tsx)
-- [x] **Application Tracking Kanban Pipeline (`/applications`):** Built interactive 7-stage status board (`Wishlist`, `Applied`, `Screening`, `Technical OA`, `Interviewing`, `Offers`, `Archived`) with stage transition modal and historical audit timeline.
-  - *Artifact:* [`frontend/app/applications/page.tsx`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/frontend/app/applications/page.tsx)
-- [x] **Documentation & Setup Guide:** Comprehensive local development guide and endpoint mapping.
-  - *Artifact:* [`frontend/README.md`](file:///c:/Users/Daksh/Desktop/M1InfosysSpringboard/frontend/README.md)
+### Milestone 3 — Multi-Agent Career Intelligence Workspace (Completed `2026-11-30`)
+- [x] **M3.1 Skill Gap Analysis Agent** ([`skill_gap_agent.py`](backend/app/services/skill_gap_agent.py), [`SkillGapView.tsx`](frontend/components/m3/SkillGapView.tsx)): 5-category gap classification, `[0–100]` readiness score, `DimensionComparison`, and prioritized action plan (`tests/test_m3_skill_gap_agent.py` — `3/3` passed).
+- [x] **M3.2 Resume & Cover Letter Customizer** ([`customization_agent.py`](backend/app/services/customization_agent.py), [`CustomizerView.tsx`](frontend/components/m3/CustomizerView.tsx)): ATS Markdown resume tailoring, multi-tone cover letters, interactive refinement, and strict zero-hallucination guardrails (`tests/test_m3_customization_agent.py` — `5/5` passed).
+- [x] **M3.3 Interview Preparation & Mock Sandbox** ([`interview_prep_agent.py`](backend/app/services/interview_prep_agent.py), [`InterviewPrepView.tsx`](frontend/components/m3/InterviewPrepView.tsx)): 5-category questions, 4-source revision plan, and stateful mock interview evaluator (`tests/test_m3_interview_prep_agent.py` — `4/4` passed).
+- [x] **M3.4 Conversational Career Assistant** ([`career_assistant.py`](backend/app/services/career_assistant.py), [`AssistantChatView.tsx`](frontend/components/m3/AssistantChatView.tsx)): Stateful multi-turn session history, pronoun/coreference resolution, and 10-intent multi-agent routing (`tests/test_m3_career_assistant.py` — `4/4` passed; `tests/evaluate_m3_assistant.py` — `99.5%` overall score).
+- [x] **M3.5 Unified Next.js `15.5.29` UI & 13 API Endpoints** ([`career_agents.py`](backend/app/api/v1/endpoints/career_agents.py), [`frontend/app/career-agents/page.tsx`](frontend/app/career-agents/page.tsx), [`SharedContextBar.tsx`](frontend/components/m3/SharedContextBar.tsx)): Exposed all 13 `/api/v1/agents/*` endpoints (including `POST /api/v1/agents/parse-resume`), synced uploaded PDF resume state across all 4 agents, preserved per-tab UI state, and resolved all live E2E integration defects (`DEF-M3-01` through `DEF-M3-09`).
 
 ---
 
-## 3. Upcoming Scope: Milestone 2 — Core Platform Development
-
-With **M2.1 (Backend API & Database Service Layer)** and **M2.2 (Next.js 15+ Frontend Development)** completed, platform development moves to:
-
-- [ ] **M2.3: Multi-Agent Platform Implementation (LangGraph):**
-  - Implement the full 6-agent LangGraph `StateGraph` (Job-Resume Matching, Skill Gap, Resume Tailoring, Cover Letter, Mock Interview, and Career Assistant) with PostgreSQL checkpointer and HITL breakpoints.
-  - Connect FastAPI Server-Sent Events (SSE) streaming endpoints to the frontend for real-time thought rendering.
-  - Implement mock interview audio/text conversational drill sandbox.
-
----
-
-## 4. Recommended Next Step
-
-**Awaiting user review and sign-off on Milestone 2.2 Next.js 15+ Frontend Development.**
-
-Upon confirmation, proceed directly to:
-**Milestone 2 — Step 3: M2.3 Multi-Agent Platform Implementation (LangGraph Orchestration & SSE Streaming)**.
+## 3. Governance & Closure Artifacts
+- [`README.md`](README.md) — Complete platform guide covering M1–M3, all 4 agents, all 13 M3 endpoints, and verified commands.
+- [`Internship_artifacts/Agile_Template_v0.1.xls`](Internship_artifacts/Agile_Template_v0.1.xls) — Product Backlog, Sprint 1–3 Backlogs, Daily Standups, and Sprint 3 Retrospection (`2026-11-30` closure).
+- [`Internship_artifacts/Unit_Test_Plan_v0.1.xlsx`](Internship_artifacts/Unit_Test_Plan_v0.1.xlsx) — Test Plan (`TC-M1-01` through `TC-M3-07`, all Passed).
+- [`Internship_artifacts/Defect_Tracker_v0.1_M2_Logged.xlsx`](Internship_artifacts/Defect_Tracker_v0.1_M2_Logged.xlsx) — Defect Log (`DEF-M2-01`–`DEF-M2-06` and `DEF-M3-01`–`DEF-M3-09`, all Closed).
