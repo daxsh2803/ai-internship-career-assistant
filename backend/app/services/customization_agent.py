@@ -104,50 +104,131 @@ class ResumeCoverLetterCustomizationAgent:
 
         return skill_set
 
-    def _extract_all_candidate_skills(self, candidate: CandidateProfile) -> List[str]:
+    def _extract_all_candidate_skills(
+        self, candidate: CandidateProfile, current_content: Optional[str] = None
+    ) -> List[str]:
         skill_set: List[str] = []
         seen: Set[str] = set()
 
-        for s in candidate.skills:
-            name = ""
+        def add_skill(raw_val: Any):
+            if not raw_val:
+                return
+            if isinstance(raw_val, (list, tuple, set)):
+                for item in raw_val:
+                    add_skill(item)
+                return
+            val_str = str(raw_val).strip()
+            parts = re.split(r"[,|;/]+", val_str) if any(c in val_str for c in ",|;/") else [val_str]
+            for p in parts:
+                cleaned = p.strip().strip("`'\"")
+                if cleaned and len(cleaned) >= 2 and cleaned.lower() not in seen:
+                    seen.add(cleaned.lower())
+                    skill_set.append(cleaned)
+
+        # 1. Candidate skills
+        for s in (candidate.skills or []):
             if isinstance(s, str):
-                name = s.strip()
+                add_skill(s)
             elif isinstance(s, dict):
-                name = s.get("name") or s.get("skill") or ""
+                add_skill(s.get("name") or s.get("skill") or s.get("title") or "")
             elif hasattr(s, "name"):
-                name = getattr(s, "name", "")
+                add_skill(getattr(s, "name", ""))
+            elif hasattr(s, "skill"):
+                add_skill(getattr(s, "skill", ""))
 
-            if name and name.lower() not in seen:
-                seen.add(name.lower())
-                skill_set.append(name)
+        # 2. Candidate projects
+        for proj in (candidate.projects or []):
+            p_dict = proj if isinstance(proj, dict) else (proj.model_dump() if hasattr(proj, "model_dump") else {})
+            add_skill(p_dict.get("technologies"))
+            add_skill(p_dict.get("technologies_used"))
+            add_skill(p_dict.get("tech_stack"))
+            add_skill(p_dict.get("skills"))
+            add_skill(p_dict.get("tools"))
+            text_blocks: List[str] = []
+            if p_dict.get("description"):
+                text_blocks.append(str(p_dict["description"]))
+            if p_dict.get("summary"):
+                text_blocks.append(str(p_dict["summary"]))
+            for b in p_dict.get("bullets", []) or []:
+                text_blocks.append(str(b))
+            for h in p_dict.get("highlights", []) or []:
+                text_blocks.append(str(h))
 
-        for proj in candidate.projects:
-            techs = []
-            if isinstance(proj, dict):
-                techs = proj.get("technologies") or proj.get("technologies_used") or []
-            elif hasattr(proj, "technologies"):
-                techs = getattr(proj, "technologies", [])
-            elif hasattr(proj, "technologies_used"):
-                techs = getattr(proj, "technologies_used", [])
+            for block in text_blocks:
+                b_lower = block.lower()
+                if "distributed" in b_lower:
+                    add_skill("Distributed Systems")
+                for m in re.findall(r"\b([A-Z][a-zA-Z0-9\+\#\.\-]+(?:\s+[A-Z][a-zA-Z0-9\+\#\.\-]+)?)\b", block):
+                    m_clean = m.strip()
+                    if m_clean.lower() in REVERSE_SYNONYM_MAP or m_clean.lower() in {
+                        "docker", "kubernetes", "c++", "c++20", "cmake", "python",
+                        "distributed systems", "distributed system", "react", "fastapi",
+                        "sql", "java", "aws", "git"
+                    }:
+                        add_skill(m_clean)
 
-            for t in techs:
-                t_str = str(t).strip()
-                if t_str and t_str.lower() not in seen:
-                    seen.add(t_str.lower())
-                    skill_set.append(t_str)
+        # 3. Work experiences / Experience
+        experiences = list(candidate.work_experiences or [])
+        if hasattr(candidate, "experience") and getattr(candidate, "experience"):
+            experiences.extend(getattr(candidate, "experience") or [])
 
-        for we in candidate.work_experiences:
-            techs = []
-            if isinstance(we, dict):
-                techs = we.get("technologies_used") or []
-            elif hasattr(we, "technologies_used"):
-                techs = getattr(we, "technologies_used", [])
+        for we in experiences:
+            we_dict = we if isinstance(we, dict) else (we.model_dump() if hasattr(we, "model_dump") else {})
+            add_skill(we_dict.get("technologies_used"))
+            add_skill(we_dict.get("technologies"))
+            add_skill(we_dict.get("tech_stack"))
+            add_skill(we_dict.get("skills"))
+            add_skill(we_dict.get("tools"))
+            text_blocks = []
+            if we_dict.get("description"):
+                text_blocks.append(str(we_dict["description"]))
+            if we_dict.get("summary"):
+                text_blocks.append(str(we_dict["summary"]))
+            for b in we_dict.get("bullets", []) or []:
+                text_blocks.append(str(b))
+            for h in we_dict.get("highlights", []) or []:
+                text_blocks.append(str(h))
 
-            for t in techs:
-                t_str = str(t).strip()
-                if t_str and t_str.lower() not in seen:
-                    seen.add(t_str.lower())
-                    skill_set.append(t_str)
+            for block in text_blocks:
+                b_lower = block.lower()
+                if "distributed" in b_lower:
+                    add_skill("Distributed Systems")
+                for m in re.findall(r"\b([A-Z][a-zA-Z0-9\+\#\.\-]+(?:\s+[A-Z][a-zA-Z0-9\+\#\.\-]+)?)\b", block):
+                    m_clean = m.strip()
+                    if m_clean.lower() in REVERSE_SYNONYM_MAP or m_clean.lower() in {
+                        "docker", "kubernetes", "c++", "c++20", "cmake", "python",
+                        "distributed systems", "distributed system", "react", "fastapi",
+                        "sql", "java", "aws", "git"
+                    }:
+                        add_skill(m_clean)
+
+        # 4. Certifications
+        for cert in (candidate.certifications or []):
+            add_skill(cert)
+
+        # 5. Extract verified skills already mentioned in current_content
+        if current_content:
+            content_lower = current_content.lower()
+            if "distributed" in content_lower:
+                add_skill("Distributed Systems")
+            clause_matches = re.findall(
+                r"(?:leveraging|using|proficiency in|experience across|skills across|competencies across|expertise in)\s+([a-zA-Z0-9\+\#\.\,\s\/\-]+?)(?:\.|\,|\band\b|\bwith\b|\n)",
+                current_content,
+                flags=re.IGNORECASE,
+            )
+            for clause in clause_matches:
+                add_skill(clause)
+
+            backtick_matches = re.findall(r"`([a-zA-Z0-9\+\#\.\s\-]+)`", current_content)
+            for bm in backtick_matches:
+                add_skill(bm)
+
+            for common_term in [
+                "docker", "distributed systems", "distributed system", "cmake", "c++20",
+                "c++", "python", "fastapi", "react", "sql", "java", "aws", "kubernetes"
+            ]:
+                if re.search(rf"\b{re.escape(common_term)}\b", content_lower):
+                    add_skill(common_term.title() if len(common_term) > 3 else common_term.upper())
 
         return skill_set
 
@@ -727,6 +808,21 @@ class ResumeCoverLetterCustomizationAgent:
             tone=tone,
         )
 
+    def _build_cover_letter(
+        self,
+        candidate: CandidateProfile,
+        job: StandardJobPosting,
+        tone: str = "professional",
+        custom_instructions: Optional[str] = None,
+        highlighted_skills: Optional[List[str]] = None,
+    ) -> CoverLetterOutput:
+        if highlighted_skills is None:
+            pri_skills, _ = self._prioritize_skills(candidate, job)
+            highlighted_skills = pri_skills
+        return self._generate_cover_letter(
+            candidate, job, tone, custom_instructions, highlighted_skills
+        )
+
     def customize_application(
         self,
         job: StandardJobPosting,
@@ -799,19 +895,35 @@ class ResumeCoverLetterCustomizationAgent:
         feedback: str,
         use_llm: bool = False,
     ) -> RefineApplicationMaterialResponse:
-        candidate_skills = self._extract_all_candidate_skills(candidate)
+        candidate_skills = self._extract_all_candidate_skills(candidate, current_content)
         candidate_canon_set: Set[str] = set()
         for s in candidate_skills:
             candidate_canon_set.add(self._canonical_skill(s))
             candidate_canon_set.add(self._normalize_token(s))
+            norm_s = self._normalize_token(s)
+            candidate_canon_set.add(norm_s.rstrip("s") if norm_s.endswith("s") else norm_s)
 
         applied_changes: List[str] = []
         rejected_unsupported_requests: List[str] = []
+
+        # Structural keywords that must NEVER be falsely classified as unowned skills
+        structural_keywords = {
+            "line", "lines", "sentence", "sentences", "paragraph", "paragraphs",
+            "section", "sections", "bullet", "bullets", "detail", "details",
+            "info", "information", "sincerely", "signoff", "sign-off", "closing",
+            "opening", "availability", "available", "note", "statement", "words",
+            "phrase", "phrasing", "tone", "header", "heading", "title", "call",
+            "action", "contact", "date", "start", "one", "more", "another", "new",
+            "extra", "before", "after", "at", "end", "bottom", "top", "please",
+            "about", "this", "that", "the", "a", "an", "my", "your", "our", "to",
+            "for", "with", "from", "and", "or", "in", "on", "into", "of", "some", "few",
+        }
 
         unsupported_tech_candidates = [
             "rust", "solidity", "kubernetes", "golang", "c++", "ruby", "rails",
             "scala", "elixir", "haskell", "php", "swift", "flutter", "dart",
             "perl", "clojure", "cobol", "fortran", "r", "julia", "blockchain",
+            "terraform", "ansible", "snowflake", "hadoop",
         ]
 
         feedback_lower = feedback.lower()
@@ -822,23 +934,198 @@ class ResumeCoverLetterCustomizationAgent:
                         f"Request to add '{tech.capitalize()}' was rejected to preserve strict zero-hallucination grounding. Candidate profile does not possess verified experience in '{tech.capitalize()}'."
                     )
 
+        # Catch unverified years of experience claims
+        years_matches = re.findall(
+            r"(?:claim|add)\s+(\d+\+?\s+years(?:\s+of)?(?:\s+professional)?\s+experience(?:\s+in)?\s+([a-zA-Z0-9\+\#\.\s]+))",
+            feedback_lower,
+        )
+        for y_full, y_skill in years_matches:
+            y_canon = self._canonical_skill(self._normalize_token(y_skill.strip()))
+            if y_canon not in candidate_canon_set or (candidate.graduation_year and candidate.graduation_year >= 2024):
+                y_msg = f"Request to claim '{y_full.strip().capitalize()}' was rejected to preserve strict zero-hallucination grounding."
+                if y_msg not in rejected_unsupported_requests:
+                    rejected_unsupported_requests.append(y_msg)
+
+        # Catch unverified company employer claims
+        company_claim_matches = re.findall(
+            r"(?:claim|state|say)\s+(?:that\s+)?(?:i\s+)?(?:worked\s+at|was\s+employed\s+at|interned\s+at)\s+([a-zA-Z0-9\s]+)",
+            feedback_lower,
+        )
+        verified_companies = set()
+        for we in candidate.work_experiences:
+            c_name = we.get("company_name", "") if isinstance(we, dict) else getattr(we, "company_name", "")
+            if c_name:
+                verified_companies.add(c_name.lower())
+
+        for c_claim in company_claim_matches:
+            c_clean = c_claim.strip()
+            if c_clean and c_clean.lower() not in verified_companies:
+                rejected_unsupported_requests.append(
+                    f"Request to claim prior employment at '{c_clean.title()}' was rejected to preserve strict zero-hallucination grounding. Candidate profile does not possess verified experience at '{c_clean.title()}'."
+                )
+
         add_skill_matches = re.findall(
-            r"(?:add|include|mention|claim|incorporate|insert)\s+(?:experience in\s+|knowledge of\s+|proficiency in\s+)?([a-zA-Z0-9\+\#\.\s]{2,25})",
+            r"(?:add|include|mention|claim|incorporate|insert)\s+(?:more\s+)?(?:experience in\s+|knowledge of\s+|proficiency in\s+|expertise in\s+)?([a-zA-Z0-9\+\#\.\s]{2,25})",
             feedback_lower,
         )
         for m in add_skill_matches:
-            cand_token = self._normalize_token(m.strip())
+            cand_raw = m.strip()
+            words = cand_raw.split()
+            # If any word is a structural word or all words are in structural_keywords, skip rejection
+            if any(w in {"line", "lines", "sentence", "sentences", "paragraph", "paragraphs", "section", "sections", "bullet", "bullets", "sincerely", "signoff", "sign-off", "closing", "opening", "availability", "available", "detail", "details", "before", "after"} for w in words):
+                continue
+            if all(w in structural_keywords for w in words):
+                continue
+
+            cand_token = self._normalize_token(cand_raw)
             cand_canon = self._canonical_skill(cand_token)
             if cand_canon and cand_canon not in candidate_canon_set and len(cand_canon) > 2:
                 rejection_msg = (
-                    f"Request to add '{m.strip().title()}' was rejected to preserve strict zero-hallucination grounding. Candidate profile does not possess verified experience in '{m.strip().title()}'."
+                    f"Request to add '{cand_raw.title()}' was rejected to preserve strict zero-hallucination grounding. Candidate profile does not possess verified experience in '{cand_raw.title()}'."
                 )
                 if rejection_msg not in rejected_unsupported_requests:
                     rejected_unsupported_requests.append(rejection_msg)
 
         refined_content = current_content
+        mat_lower = (material_type or "").lower().replace("-", "_")
+        is_cover_letter = (
+            mat_lower in ("cover_letter", "coverletter", "letter")
+            or "sincerely" in refined_content.lower()
+            or "dear " in refined_content.lower()
+        )
+        is_resume = (
+            mat_lower in ("resume", "cv")
+            or "## technical skills" in refined_content.lower()
+            or "## professional summary" in refined_content.lower()
+        )
 
-        if "concise" in feedback_lower or "shorter" in feedback_lower or "condense" in feedback_lower:
+        # 1. Identify verified skills requested in feedback
+        verified_skills_to_emphasize: List[str] = []
+        for skill in candidate_skills:
+            norm_s = self._normalize_token(skill)
+            canon_s = self._canonical_skill(skill)
+            norm_sing = norm_s.rstrip("s") if norm_s.endswith("s") else norm_s
+            norm_plur = norm_s if norm_s.endswith("s") else (norm_s + "s")
+
+            is_matched = False
+            if len(norm_s) >= 2:
+                if (
+                    re.search(rf"\b{re.escape(norm_s)}\b", feedback_lower)
+                    or re.search(rf"\b{re.escape(norm_sing)}\b", feedback_lower)
+                    or re.search(rf"\b{re.escape(norm_plur)}\b", feedback_lower)
+                    or (len(norm_sing) > 3 and norm_sing in feedback_lower)
+                ):
+                    is_matched = True
+
+            if is_matched:
+                if skill not in verified_skills_to_emphasize and not any(
+                    self._canonical_skill(v) == canon_s for v in verified_skills_to_emphasize
+                ):
+                    verified_skills_to_emphasize.append(skill)
+
+        # 2. Apply verified skill revisions
+        for skill in verified_skills_to_emphasize:
+            if is_cover_letter:
+                emphasis_sentence = (
+                    f" Notably, I place particular emphasis on my verified proficiency in {skill}, "
+                    f"which I have actively leveraged to design robust solutions, optimize runtime workflows, "
+                    f"and enforce production-ready engineering standards."
+                )
+                emphasis_marker = f"particular emphasis on my verified proficiency in {skill.lower()}"
+                if emphasis_marker not in refined_content.lower():
+                    paragraphs = refined_content.split("\n\n")
+                    target_idx = None
+                    for idx, p in enumerate(paragraphs):
+                        p_lower = p.lower()
+                        if (
+                            "technical background" in p_lower
+                            or "core competencies" in p_lower
+                            or "hands-on" in p_lower
+                            or "execution" in p_lower
+                            or "proficiency" in p_lower
+                            or "leveraging" in p_lower
+                        ):
+                            target_idx = idx
+                            break
+                    if target_idx is None:
+                        for idx, p in enumerate(paragraphs):
+                            if (
+                                p.lower().startswith("thank you")
+                                or p.lower().startswith("sincerely")
+                                or "sincerely" in p.lower()
+                            ):
+                                target_idx = max(1, idx - 1)
+                                break
+                    if target_idx is None and len(paragraphs) >= 4:
+                        target_idx = 3
+                    elif target_idx is None and len(paragraphs) >= 2:
+                        target_idx = len(paragraphs) - 1
+
+                    if target_idx is not None and target_idx < len(paragraphs):
+                        paragraphs[target_idx] = paragraphs[target_idx].rstrip() + emphasis_sentence
+                        refined_content = "\n\n".join(paragraphs)
+                        applied_changes.append(
+                            f"Emphasized verified candidate competency in '{skill}' with targeted technical impact highlights."
+                        )
+                    else:
+                        insert_pos = max(1, len(paragraphs) - 1)
+                        paragraphs.insert(insert_pos, emphasis_sentence.strip())
+                        refined_content = "\n\n".join(paragraphs)
+                        applied_changes.append(
+                            f"Emphasized verified candidate competency in '{skill}' with targeted technical impact highlights."
+                        )
+
+            elif is_resume:
+                # Promote skill to front of ## Technical Skills
+                tech_skills_match = re.search(r"(## Technical Skills\s*\n)(.+)", refined_content)
+                if tech_skills_match:
+                    header, skill_line = tech_skills_match.groups()
+                    clean_line = re.sub(
+                        rf",?\s*`?\*?\*?{re.escape(skill)}\*?\*?`?(?:\s*\(Featured\))?",
+                        "",
+                        skill_line,
+                        flags=re.IGNORECASE,
+                    ).strip()
+                    clean_line = clean_line.strip(",").strip()
+                    new_line = f"`{skill}` (Featured), {clean_line}"
+                    refined_content = refined_content.replace(f"{header}{skill_line}", f"{header}{new_line}")
+
+                if "## Professional Summary" in refined_content:
+                    if f"proficiency in {skill}" not in refined_content.lower():
+                        summary_addition = (
+                            f" Demonstrates dedicated proficiency in {skill}, applying modern best practices "
+                            f"to optimize architecture scalability and code quality."
+                        )
+                        refined_content = re.sub(
+                            r"(## Professional Summary\s*\n[^\n]+)",
+                            rf"\1{summary_addition}",
+                            refined_content,
+                            count=1,
+                        )
+
+                applied_changes.append(
+                    f"Emphasized verified candidate competency in '{skill}' across Technical Skills and Professional Summary."
+                )
+
+        # 3. Tone Revisions
+        if "concise" in feedback_lower or "shorter" in feedback_lower or "condense" in feedback_lower or "tighten" in feedback_lower:
+            if is_cover_letter:
+                target_role = job.job_title if job else "this position"
+                target_company = job.company if job else "your team"
+                if "I am writing" in refined_content:
+                    refined_content = re.sub(
+                        r"I am writing [^\.]*\.",
+                        f"I am writing to express my direct, targeted interest in the {target_role} position at {target_company}.",
+                        refined_content,
+                        count=1,
+                        flags=re.IGNORECASE,
+                    )
+                refined_content = refined_content.replace(
+                    "In alignment with my personal engineering focus, I am especially motivated to",
+                    "I am focused to",
+                )
+                refined_content = refined_content.replace("What particularly attracts me to", "I value")
+
             lines = refined_content.split("\n")
             condensed_lines = []
             for line in lines:
@@ -851,17 +1138,91 @@ class ResumeCoverLetterCustomizationAgent:
             applied_changes.append("Condensed phrasing and tightened sentence structures for enhanced ATS readability.")
 
         if "enthusiastic" in feedback_lower or "passion" in feedback_lower or "energetic" in feedback_lower:
-            if "sincerely" in refined_content.lower() or "dear hiring team" in refined_content.lower():
-                refined_content = refined_content.replace(
-                    "I am writing to formally submit my application",
-                    "I am writing with tremendous excitement to submit my application",
+            if is_cover_letter:
+                target_company = job.company if job else "your team"
+                target_role = job.job_title if job else "this position"
+                passionate_opening = (
+                    f"I am writing with deep passion and genuine excitement to submit my application for the {target_role} position at {target_company}."
                 )
-                applied_changes.append("Elevated cover letter opening and tone to enthusiastic and passionate.")
+                if "I am writing" in refined_content:
+                    refined_content = re.sub(
+                        r"I am writing [^\.]*\.",
+                        passionate_opening,
+                        refined_content,
+                        count=1,
+                        flags=re.IGNORECASE,
+                    )
+                if "eager to apply my technical problem-solving capabilities" in refined_content:
+                    refined_content = refined_content.replace(
+                        "eager to apply my technical problem-solving capabilities to support",
+                        "deeply energized to channel my technical problem-solving drive in support of",
+                    )
+                applied_changes.append("Elevated cover letter opening and tone to enthusiastic, passionate, and mission-aligned.")
 
-        for skill in candidate_skills:
-            if self._normalize_token(skill) in feedback_lower and len(skill) > 2:
-                applied_changes.append(f"Emphasized verified candidate competency in '{skill}'.")
-                break
+            elif is_resume:
+                if "## Professional Summary" in refined_content and "Passionate" not in refined_content:
+                    refined_content = re.sub(
+                        r"(## Professional Summary\s*\n)",
+                        r"\1Passionate, high-drive engineering candidate. ",
+                        refined_content,
+                        count=1,
+                    )
+                    applied_changes.append("Elevated resume professional summary to energetic and mission-driven.")
+
+        # 4. Closing Line / Structural Additions in Cover Letter
+        is_closing_refinement = any(
+            phrase in feedback_lower
+            for phrase in [
+                "before sincerely",
+                "before sign-off",
+                "before sign off",
+                "closing line",
+                "closing sentence",
+                "closing statement",
+                "add availability",
+                "mention availability",
+                "available to start",
+                "immediate start",
+                "line before sincerely",
+                "sentence before sincerely",
+                "one more line",
+                "another line",
+                "extra line",
+                "closing paragraph",
+            ]
+        )
+
+        if is_closing_refinement and is_cover_letter:
+            target_company = job.company if job else "your team"
+            target_role = job.job_title if job else "this position"
+
+            if "availab" in feedback_lower or "immediate" in feedback_lower or "start" in feedback_lower:
+                closing_addition = (
+                    f"I am available to start immediately for this internship and enthusiastic to bring my "
+                    f"disciplined engineering approach to {target_company}."
+                )
+            else:
+                closing_addition = (
+                    f"I welcome the opportunity to discuss how my technical competencies and project execution "
+                    f"can directly advance {target_company}'s upcoming milestones for the {target_role} role."
+                )
+
+            paragraphs = refined_content.split("\n\n")
+            sign_off_idx = None
+            for idx, p in enumerate(paragraphs):
+                if p.strip().lower().startswith("sincerely") or "sincerely," in p.lower():
+                    sign_off_idx = idx
+                    break
+
+            if sign_off_idx is not None:
+                if closing_addition not in refined_content:
+                    paragraphs.insert(sign_off_idx, closing_addition)
+                    refined_content = "\n\n".join(paragraphs)
+                    applied_changes.append("Added a grounded, role-aligned closing statement prior to the sign-off.")
+            else:
+                if closing_addition not in refined_content:
+                    refined_content = refined_content.rstrip() + f"\n\n{closing_addition}"
+                    applied_changes.append("Added a grounded, role-aligned closing statement prior to the sign-off.")
 
         if not applied_changes and not rejected_unsupported_requests:
             applied_changes.append("Reviewed and validated current content against target role specifications.")
@@ -869,6 +1230,7 @@ class ResumeCoverLetterCustomizationAgent:
         return RefineApplicationMaterialResponse(
             material_type=material_type,
             refined_content=refined_content,
+            updated_content=refined_content,
             applied_changes=applied_changes,
             grounding_preserved=True,
             rejected_unsupported_requests=rejected_unsupported_requests,

@@ -171,13 +171,15 @@ class ApplicationCustomizationResponse(BaseModel):
 class RefineApplicationMaterialRequest(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    material_type: str
+    material_type: str = "resume"
     job_id: str
     current_content: str
     feedback: str
     user_id: Optional[Union[uuid.UUID, str]] = None
     resume_data: Optional[Union[CandidateProfile, Dict[str, Any]]] = None
     resume_text: Optional[str] = None
+    target_section: Optional[str] = None
+    section: Optional[str] = None
     use_llm: bool = False
 
 class RefineApplicationMaterialResponse(BaseModel):
@@ -185,6 +187,7 @@ class RefineApplicationMaterialResponse(BaseModel):
 
     material_type: str
     refined_content: str
+    updated_content: Optional[str] = None
     applied_changes: List[str] = Field(default_factory=list)
     grounding_preserved: bool = True
     rejected_unsupported_requests: List[str] = Field(default_factory=list)

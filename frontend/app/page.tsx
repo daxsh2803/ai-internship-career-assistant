@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   UserPlus,
   Users,
@@ -26,11 +26,15 @@ import {
   Cloud,
   BarChart3,
   Bot,
+  Search,
+  BrainCircuit,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
+import { SemanticSearchTab } from "@/components/milestone2/SemanticSearchTab";
+import { JobMatchesTab } from "@/components/milestone2/JobMatchesTab";
 
 export interface ProfileData {
   fullName: string;
@@ -85,7 +89,7 @@ export interface ParsedResumeJSON {
   };
 }
 
-type TabType = "signin" | "registered" | "resume" | "skills";
+type TabType = "signin" | "registered" | "resume" | "skills" | "search" | "matches";
 type UploadStage = "idle" | "selected" | "uploaded" | "analyzing" | "analyzed";
 
 export default function Milestone1Page() {
@@ -110,6 +114,28 @@ export default function Milestone1Page() {
   const [detectedEmail, setDetectedEmail] = useState<string>("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const stored = localStorage.getItem("registered_users");
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setRegisteredUsers(parsed);
+          }
+        }
+      } catch (_) {}
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && registeredUsers.length > 0) {
+      try {
+        localStorage.setItem("registered_users", JSON.stringify(registeredUsers));
+      } catch (_) {}
+    }
+  }, [registeredUsers]);
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -223,7 +249,7 @@ export default function Milestone1Page() {
         if (emailMatch && emailMatch[0]) {
           detected = emailMatch[0];
         }
-      } catch (_) {}
+      } catch (_) { }
       setDetectedEmail(detected);
 
       setUploadStage("uploaded");
@@ -256,7 +282,7 @@ export default function Milestone1Page() {
         setUploadStage("analyzed");
         return;
       }
-    } catch (_) {}
+    } catch (_) { }
 
     setTimeout(() => {
       const candidateName = activeCandidate.fullName;
@@ -370,11 +396,10 @@ export default function Milestone1Page() {
           <button
             type="button"
             onClick={() => setActiveTab("signin")}
-            className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all ${
-              activeTab === "signin"
-                ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm font-semibold"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800/50"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all ${activeTab === "signin"
+              ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm font-semibold"
+              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800/50"
+              }`}
           >
             <UserPlus className="w-4 h-4" />
             <span>Sign In / Profile Creation</span>
@@ -383,20 +408,18 @@ export default function Milestone1Page() {
           <button
             type="button"
             onClick={() => setActiveTab("registered")}
-            className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all ${
-              activeTab === "registered"
-                ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm font-semibold"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800/50"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all ${activeTab === "registered"
+              ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm font-semibold"
+              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800/50"
+              }`}
           >
             <Users className="w-4 h-4" />
             <span>Registered Users</span>
             <span
-              className={`text-xs px-2 py-0.5 rounded-full ${
-                activeTab === "registered"
-                  ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
-                  : "bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
-              }`}
+              className={`text-xs px-2 py-0.5 rounded-full ${activeTab === "registered"
+                ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+                : "bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
+                }`}
             >
               {registeredUsers.length}
             </span>
@@ -405,11 +428,10 @@ export default function Milestone1Page() {
           <button
             type="button"
             onClick={() => setActiveTab("resume")}
-            className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all ${
-              activeTab === "resume"
-                ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm font-semibold"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800/50"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all ${activeTab === "resume"
+              ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm font-semibold"
+              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800/50"
+              }`}
           >
             <FileText className="w-4 h-4" />
             <span>Resume Ingestion</span>
@@ -418,14 +440,37 @@ export default function Milestone1Page() {
           <button
             type="button"
             onClick={() => setActiveTab("skills")}
-            className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all ${
-              activeTab === "skills"
-                ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm font-semibold"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800/50"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all ${activeTab === "skills"
+              ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm font-semibold"
+              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800/50"
+              }`}
           >
             <Sparkles className="w-4 h-4" />
             <span>My Skills</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("search")}
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all ${activeTab === "search"
+              ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm font-semibold"
+              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800/50"
+              }`}
+          >
+            <Search className="w-4 h-4" />
+            <span>Semantic Search</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("matches")}
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all ${activeTab === "matches"
+              ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm font-semibold"
+              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800/50"
+              }`}
+          >
+            <BrainCircuit className="w-4 h-4" />
+            <span>AI Job Matches</span>
           </button>
         </div>
 
@@ -529,9 +574,8 @@ export default function Milestone1Page() {
                       return (
                         <tr
                           key={user.id}
-                          className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors ${
-                            isActive ? "bg-indigo-50/40 dark:bg-indigo-950/20" : ""
-                          }`}
+                          className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors ${isActive ? "bg-indigo-50/40 dark:bg-indigo-950/20" : ""
+                            }`}
                         >
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-2.5">
@@ -688,11 +732,10 @@ export default function Milestone1Page() {
                       }
                     }}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`border-2 border-dashed rounded-xl p-10 flex flex-col items-center justify-center text-center cursor-pointer transition-colors ${
-                      isDragging
-                        ? "border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/20"
-                        : "border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                    }`}
+                    className={`border-2 border-dashed rounded-xl p-10 flex flex-col items-center justify-center text-center cursor-pointer transition-colors ${isDragging
+                      ? "border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/20"
+                      : "border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                      }`}
                   >
                     <div className="w-12 h-12 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center text-indigo-600 dark:text-indigo-400 mb-3">
                       <UploadCloud className="w-6 h-6" />
@@ -1258,6 +1301,16 @@ export default function Milestone1Page() {
             </div>
           )}
         </>
+      )}
+
+      {activeTab === "search" && <SemanticSearchTab />}
+
+      {activeTab === "matches" && (
+        <JobMatchesTab
+          parentSelectedFile={selectedFile}
+          activeCandidateName={activeCandidate?.fullName}
+          onNavigateToIngestion={() => setActiveTab("resume")}
+        />
       )}
     </div>
   );

@@ -36,6 +36,67 @@ from app.services.skill_gap_agent import SkillGapAgent
 
 router = APIRouter(prefix="/agents", tags=["Career AI Agents"])
 
+async def _extract_candidate_from_pdf(file: UploadFile) -> CandidateProfile:
+    if not file.filename or not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only valid PDF documents (.pdf) are supported.",
+        )
+
+    content = await file.read()
+    if len(content) == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded PDF file is empty.",
+        )
+
+    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
+        tmp.write(content)
+        tmp_path = Path(tmp.name)
+
+    try:
+        raw_text = PdfService.extract_text_from_pdf(tmp_path)
+    finally:
+        if tmp_path.exists():
+            tmp_path.unlink()
+
+    parsed = await ResumeParserService.parse_resume_text(raw_text)
+
+    summary = None
+    if parsed.degree_major and parsed.university_name:
+        summary = f"{parsed.degree_major} candidate at {parsed.university_name}"
+    elif parsed.degree_major:
+        summary = f"{parsed.degree_major} candidate"
+    elif parsed.university_name:
+        summary = f"Student at {parsed.university_name}"
+
+    return CandidateProfile(
+        candidate_name=parsed.candidate_name or "Candidate",
+        email=parsed.email,
+        phone=parsed.phone,
+        university_name=parsed.university_name,
+        degree_major=parsed.degree_major,
+        gpa=parsed.gpa,
+        graduation_year=parsed.graduation_year,
+        batch=parsed.batch,
+        skills=[{"name": s.name, "category": s.category, "proficiency": s.proficiency} for s in parsed.skills],
+        educations=[e.model_dump() for e in parsed.educations],
+        projects=[p.model_dump() for p in parsed.projects],
+        work_experiences=[w.model_dump() for w in parsed.work_experiences],
+        certifications=parsed.certifications,
+        summary=summary,
+    )
+
+@router.post("/parse-resume", response_model=CandidateProfile)
+async def parse_resume(
+    file: UploadFile = File(..., description="PDF Resume file"),
+):
+    """
+    Parses an uploaded PDF resume into a structured CandidateProfile JSON
+    using PdfService and ResumeParserService.
+    """
+    return await _extract_candidate_from_pdf(file)
+
 @router.post("/skill-gap", response_model=SkillGapAnalysisResponse)
 async def analyze_skill_gap(
     req: SkillGapAnalysisRequest,
@@ -110,19 +171,6 @@ async def analyze_skill_gap_from_resume(
     use_llm: bool = Form(False, description="Optional LLM reasoning flag"),
     db: AsyncSession = Depends(get_db),
 ):
-    if not file.filename or not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only valid PDF documents (.pdf) are supported.",
-        )
-
-    content = await file.read()
-    if len(content) == 0:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded PDF file is empty.",
-        )
-
     dataset_loader = DatasetLoaderService.get_instance()
     job = dataset_loader.get_posting_by_id(job_id)
 
@@ -132,33 +180,7 @@ async def analyze_skill_gap_from_resume(
             detail=f"Job posting with ID '{job_id}' not found.",
         )
 
-    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
-        tmp.write(content)
-        tmp_path = Path(tmp.name)
-
-    try:
-        raw_text = PdfService.extract_text_from_pdf(tmp_path)
-    finally:
-        if tmp_path.exists():
-            tmp_path.unlink()
-
-    parsed = await ResumeParserService.parse_resume_text(raw_text)
-
-    candidate = CandidateProfile(
-        candidate_name=parsed.candidate_name,
-        email=parsed.email,
-        phone=parsed.phone,
-        university_name=parsed.university_name,
-        degree_major=parsed.degree_major,
-        gpa=parsed.gpa,
-        graduation_year=parsed.graduation_year,
-        batch=parsed.batch,
-        skills=[{"name": s.name, "category": s.category, "proficiency": s.proficiency} for s in parsed.skills],
-        educations=[e.model_dump() for e in parsed.educations],
-        projects=[p.model_dump() for p in parsed.projects],
-        work_experiences=[w.model_dump() for w in parsed.work_experiences],
-        certifications=parsed.certifications,
-    )
+    candidate = await _extract_candidate_from_pdf(file)
 
     agent = SkillGapAgent.get_instance()
     return agent.analyze_gap(candidate=candidate, job=job, use_llm=use_llm)
@@ -245,19 +267,6 @@ async def customize_application_from_resume(
     use_llm: bool = Form(False, description="Optional LLM reasoning flag"),
     db: AsyncSession = Depends(get_db),
 ):
-    if not file.filename or not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only valid PDF documents (.pdf) are supported.",
-        )
-
-    content = await file.read()
-    if len(content) == 0:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded PDF file is empty.",
-        )
-
     dataset_loader = DatasetLoaderService.get_instance()
     job = dataset_loader.get_posting_by_id(job_id)
 
@@ -267,33 +276,7 @@ async def customize_application_from_resume(
             detail=f"Job posting with ID '{job_id}' not found.",
         )
 
-    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
-        tmp.write(content)
-        tmp_path = Path(tmp.name)
-
-    try:
-        raw_text = PdfService.extract_text_from_pdf(tmp_path)
-    finally:
-        if tmp_path.exists():
-            tmp_path.unlink()
-
-    parsed = await ResumeParserService.parse_resume_text(raw_text)
-
-    candidate = CandidateProfile(
-        candidate_name=parsed.candidate_name,
-        email=parsed.email,
-        phone=parsed.phone,
-        university_name=parsed.university_name,
-        degree_major=parsed.degree_major,
-        gpa=parsed.gpa,
-        graduation_year=parsed.graduation_year,
-        batch=parsed.batch,
-        skills=[{"name": s.name, "category": s.category, "proficiency": s.proficiency} for s in parsed.skills],
-        educations=[e.model_dump() for e in parsed.educations],
-        projects=[p.model_dump() for p in parsed.projects],
-        work_experiences=[w.model_dump() for w in parsed.work_experiences],
-        certifications=parsed.certifications,
-    )
+    candidate = await _extract_candidate_from_pdf(file)
 
     agent = ResumeCoverLetterCustomizationAgent.get_instance()
     return agent.customize_application(
@@ -369,8 +352,9 @@ async def refine_application_material(
         )
 
     agent = ResumeCoverLetterCustomizationAgent.get_instance()
+    mat_type = req.target_section or req.section or req.material_type
     return agent.refine_material(
-        material_type=req.material_type,
+        material_type=mat_type,
         job=job,
         candidate=candidate,
         current_content=req.current_content,
@@ -459,19 +443,6 @@ async def generate_interview_prep_from_resume(
     use_llm: bool = Form(False, description="Optional LLM reasoning flag"),
     db: AsyncSession = Depends(get_db),
 ):
-    if not file.filename or not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only valid PDF documents (.pdf) are supported.",
-        )
-
-    content = await file.read()
-    if len(content) == 0:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded PDF file is empty.",
-        )
-
     dataset_loader = DatasetLoaderService.get_instance()
     job = dataset_loader.get_posting_by_id(job_id)
 
@@ -481,33 +452,7 @@ async def generate_interview_prep_from_resume(
             detail=f"Job posting with ID '{job_id}' not found.",
         )
 
-    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
-        tmp.write(content)
-        tmp_path = Path(tmp.name)
-
-    try:
-        raw_text = PdfService.extract_text_from_pdf(tmp_path)
-    finally:
-        if tmp_path.exists():
-            tmp_path.unlink()
-
-    parsed = await ResumeParserService.parse_resume_text(raw_text)
-
-    candidate = CandidateProfile(
-        candidate_name=parsed.candidate_name,
-        email=parsed.email,
-        phone=parsed.phone,
-        university_name=parsed.university_name,
-        degree_major=parsed.degree_major,
-        gpa=parsed.gpa,
-        graduation_year=parsed.graduation_year,
-        batch=parsed.batch,
-        skills=[{"name": s.name, "category": s.category, "proficiency": s.proficiency} for s in parsed.skills],
-        educations=[e.model_dump() for e in parsed.educations],
-        projects=[p.model_dump() for p in parsed.projects],
-        work_experiences=[w.model_dump() for w in parsed.work_experiences],
-        certifications=parsed.certifications,
-    )
+    candidate = await _extract_candidate_from_pdf(file)
 
     agent = InterviewPreparationAgent.get_instance()
     return agent.generate_prep_plan(
