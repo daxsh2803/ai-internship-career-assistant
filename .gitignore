@@ -28,3 +28,7 @@ venv/
 ~$*.xls*
 
 *.tsbuildinfo
+
+*.db
+*.db-journal
+*.db-wal

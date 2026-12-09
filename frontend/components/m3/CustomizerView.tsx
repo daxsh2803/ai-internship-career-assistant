@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   FileText,
   Mail,
@@ -16,6 +17,8 @@ import {
   CheckCircle2,
   ListOrdered,
   TrendingUp,
+  BookmarkPlus,
+  ExternalLink,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -27,6 +30,8 @@ import {
 } from "@/lib/m3-types";
 import { PresetCandidate } from "@/lib/curated-jobs";
 import { m3ApiClient } from "@/lib/m3-api-client";
+import { m4ApiClient } from "@/lib/m4-api-client";
+import { ApplicationRecord } from "@/lib/m4-types";
 import { MarkdownViewer } from "./MarkdownViewer";
 
 interface CustomizerViewProps {
@@ -57,6 +62,83 @@ export const CustomizerView: React.FC<CustomizerViewProps> = ({
   const [refineError, setRefineError] = useState<string | null>(null);
   const [isResumeRefined, setIsResumeRefined] = useState(false);
   const [isCoverLetterRefined, setIsCoverLetterRefined] = useState(false);
+
+  // Save to Tracker state
+  const [trackedApps, setTrackedApps] = useState<ApplicationRecord[]>([]);
+  const [selectedTrackerTarget, setSelectedTrackerTarget] = useState<string>("__new__");
+  const [isSavingToTracker, setIsSavingToTracker] = useState(false);
+  const [trackerSaveMessage, setTrackerSaveMessage] = useState<string | null>(null);
+  const [trackerSaveError, setTrackerSaveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!result || !targetJob) return;
+    setTrackerSaveMessage(null);
+    setTrackerSaveError(null);
+    m4ApiClient
+      .listApplications()
+      .then((res) => {
+        setTrackedApps(res.items);
+        const match = res.items.find(
+          (item) =>
+            item.job_id === targetJob.id ||
+            (item.company_name.toLowerCase() === targetJob.company.toLowerCase() &&
+              item.role_title.toLowerCase() === targetJob.job_title.toLowerCase())
+        );
+        setSelectedTrackerTarget(match ? match.id : "__new__");
+      })
+      .catch(() => {});
+  }, [result, targetJob]);
+
+  const handleSaveToTracker = async () => {
+    if (!result || !targetJob) return;
+    setIsSavingToTracker(true);
+    setTrackerSaveMessage(null);
+    setTrackerSaveError(null);
+
+    const resumeMd = result.tailored_resume.tailored_resume_markdown;
+    const coverMd = result.cover_letter.full_cover_letter;
+
+    try {
+      if (selectedTrackerTarget === "__new__") {
+        const created = await m4ApiClient.createApplication({
+          job_id: targetJob.id,
+          company_name: targetJob.company,
+          role_title: targetJob.job_title,
+          job_description: targetJob.job_description || "",
+          location: targetJob.location || "",
+          deadline_date: targetJob.application_deadline || null,
+          status: "Planning to apply",
+          tailored_resume_markdown: resumeMd,
+          cover_letter_markdown: coverMd,
+        });
+        setTrackedApps((prev) => [created, ...prev]);
+        setSelectedTrackerTarget(created.id);
+        setTrackerSaveMessage(
+          `Saved new tracked role for ${created.company_name} with resume & cover letter.`
+        );
+      } else {
+        const updated = await m4ApiClient.attachApplicationMaterials(
+          selectedTrackerTarget,
+          {
+            tailored_resume_markdown: resumeMd,
+            cover_letter_markdown: coverMd,
+          }
+        );
+        setTrackedApps((prev) =>
+          prev.map((item) => (item.id === updated.id ? updated : item))
+        );
+        setTrackerSaveMessage(
+          `Attached resume & cover letter to ${updated.company_name}.`
+        );
+      }
+    } catch (err: unknown) {
+      setTrackerSaveError(
+        err instanceof Error ? err.message : "Failed to save materials to tracker."
+      );
+    } finally {
+      setIsSavingToTracker(false);
+    }
+  };
 
   const hasCandidate = !!(candidate || uploadedResumeFile);
   const hasJob = !!targetJob;
@@ -320,6 +402,76 @@ export const CustomizerView: React.FC<CustomizerViewProps> = ({
               <span className="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 font-mono text-[11px]">
                 Mode: {result.generation_mode}
               </span>
+            </div>
+          </div>
+
+          {/* Save Tailored Materials to Application Tracker */}
+          <div className="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="text-xs font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
+                <BookmarkPlus className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                Save Tailored Materials to Application Tracker
+              </div>
+              <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                Store your tailored resume and cover letter directly on a tracked role.
+              </p>
+              {trackerSaveMessage && (
+                <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-2 pt-0.5">
+                  <span>{trackerSaveMessage}</span>
+                  <Link
+                    href="/applications"
+                    className="inline-flex items-center gap-0.5 underline text-indigo-600 dark:text-indigo-400"
+                  >
+                    Open Tracker
+                    <ExternalLink className="w-3 h-3" />
+                  </Link>
+                </div>
+              )}
+              {trackerSaveError && (
+                <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                  {trackerSaveError}
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <select
+                aria-label="Select tracked application target"
+                value={selectedTrackerTarget}
+                onChange={(e) => setSelectedTrackerTarget(e.target.value)}
+                className="px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-white max-w-[240px]"
+              >
+                <option value="__new__">
+                  + New Tracked Role ({targetJob?.company})
+                </option>
+                {trackedApps.map((appItem) => (
+                  <option key={appItem.id} value={appItem.id}>
+                    {appItem.company_name} — {appItem.role_title} ({appItem.status})
+                  </option>
+                ))}
+              </select>
+
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleSaveToTracker}
+                disabled={isSavingToTracker}
+                className="text-xs flex items-center gap-1.5"
+              >
+                {isSavingToTracker ? (
+                  <span>Saving...</span>
+                ) : trackerSaveMessage ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Saved to Tracker ✓</span>
+                  </>
+                ) : (
+                  <>
+                    <BookmarkPlus className="w-3.5 h-3.5" />
+                    <span>Save to Tracker</span>
+                  </>
+                )}
+              </Button>
             </div>
           </div>
 

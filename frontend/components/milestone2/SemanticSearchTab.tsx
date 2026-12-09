@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Search,
   Filter,
@@ -18,11 +18,14 @@ import {
   DollarSign,
   ArrowRight,
   HelpCircle,
+  BookmarkPlus,
+  Check,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { SemanticSearchResponse, SemanticSearchResultItem } from "@/lib/types";
+import { m4ApiClient } from "@/lib/m4-api-client";
 
 const DOMAIN_OPTIONS = [
   "All Domains",
@@ -69,6 +72,45 @@ export const SemanticSearchTab: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [searchResponse, setSearchResponse] = useState<SemanticSearchResponse | null>(null);
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null);
+  const [trackedJobIds, setTrackedJobIds] = useState<Set<string>>(new Set());
+  const [trackingJobId, setTrackingJobId] = useState<string | null>(null);
+
+  useEffect(() => {
+    m4ApiClient
+      .listApplications()
+      .then((res) => {
+        const ids = new Set(
+          res.items.map((item) => item.job_id).filter((id): id is string => !!id)
+        );
+        setTrackedJobIds(ids);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleTrackJob = async (item: SemanticSearchResultItem) => {
+    const job = item.job;
+    if (trackedJobIds.has(job.id)) return;
+    setTrackingJobId(job.id);
+    try {
+      await m4ApiClient.createApplication({
+        job_id: job.id,
+        company_name: job.company,
+        role_title: job.job_title,
+        job_description: job.job_description || "",
+        location: job.location || "",
+        status: "Saved",
+      });
+      setTrackedJobIds((prev) => new Set(prev).add(job.id));
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? `Tracker error: ${err.message}`
+          : "Failed to save application to tracker."
+      );
+    } finally {
+      setTrackingJobId(null);
+    }
+  };
 
   const handleSearch = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -574,9 +616,35 @@ export const SemanticSearchTab: React.FC = () => {
                           <span>{isExpanded ? "Hide Full Job Specs" : "View Full Job Specs & Responsibilities"}</span>
                           {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                         </button>
-                        <span className="text-[11px] text-slate-400">
-                          Job ID: {job.id}
-                        </span>
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => handleTrackJob(result)}
+                            disabled={trackedJobIds.has(job.id) || trackingJobId === job.id}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                              trackedJobIds.has(job.id)
+                                ? "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300"
+                                : "bg-white dark:bg-slate-900 border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40"
+                            }`}
+                          >
+                            {trackedJobIds.has(job.id) ? (
+                              <>
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Tracked ✓</span>
+                              </>
+                            ) : (
+                              <>
+                                <BookmarkPlus className="w-3.5 h-3.5" />
+                                <span>
+                                  {trackingJobId === job.id ? "Saving..." : "Track"}
+                                </span>
+                              </>
+                            )}
+                          </button>
+                          <span className="text-[11px] text-slate-400">
+                            Job ID: {job.id}
+                          </span>
+                        </div>
                       </div>
 
                       {isExpanded && (

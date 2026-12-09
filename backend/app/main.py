@@ -5,13 +5,16 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.api.v1.endpoints.application_tracker import router as application_tracker_router
 from app.api.v1.router import api_v1_router
 from app.core.config import settings
 from app.core.database import Base, engine
+from app.services.application_tracker_service import ApplicationTrackerService
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    ApplicationTrackerService.get_instance()
 
     yield
 
@@ -71,3 +74,4 @@ async def health_check():
     }
 
 app.include_router(api_v1_router, prefix=settings.API_V1_STR)
+app.include_router(application_tracker_router, prefix=settings.API_V1_STR)
