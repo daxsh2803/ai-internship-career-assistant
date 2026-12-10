@@ -41,6 +41,7 @@ class ApplicationRepository(BaseRepository[Application]):
                 selectinload(Application.job),
                 selectinload(Application.stage_history),
             )
+            .execution_options(populate_existing=True)
         )
         result = await self.db.execute(stmt)
         return result.scalar_one_or_none()
@@ -105,4 +106,5 @@ class ApplicationRepository(BaseRepository[Application]):
         )
         self.db.add(history)
         await self.db.flush()
+        self.db.expire(application, ["stage_history"])
         return await self.get_with_details(application.id)

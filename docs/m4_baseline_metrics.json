@@ -1,0 +1,88 @@
+{
+  "generated_at": "2026-12-10T13:46:25.514048+00:00",
+  "dataset_total_jobs": 175,
+  "rag_metrics": {
+    "queries_evaluated": 5,
+    "hit_at_1": 1.0,
+    "hit_at_5": 1.0,
+    "mrr": 1.0,
+    "mean_in_domain_top_score": 0.7239,
+    "mean_out_of_domain_top_score": 0.0,
+    "score_separation": 0.7239,
+    "mean_query_latency_ms": 661.02
+  },
+  "matching_accuracy": {
+    "labeled_pairs_total": 4,
+    "labeled_pairs_correct": 4,
+    "accuracy": 1.0,
+    "pairs": [
+      {
+        "candidate": "Daksh Singh",
+        "job_id": "job_001",
+        "expected": "strong",
+        "predicted": "strong",
+        "score": 85.53,
+        "correct": true
+      },
+      {
+        "candidate": "Daksh Singh",
+        "job_id": "job_027",
+        "expected": "weak",
+        "predicted": "weak",
+        "score": 44.1,
+        "correct": true
+      },
+      {
+        "candidate": "Aarav Sharma",
+        "job_id": "job_027",
+        "expected": "strong",
+        "predicted": "strong",
+        "score": 86.15,
+        "correct": true
+      },
+      {
+        "candidate": "Aarav Sharma",
+        "job_id": "job_001",
+        "expected": "weak",
+        "predicted": "weak",
+        "score": 36.19,
+        "correct": true
+      }
+    ]
+  },
+  "agent_latency_ms": {
+    "rag_semantic_search_mean_ms": 661.02,
+    "matching_agent_ms": 1226.84,
+    "skill_gap_agent_ms": 1.19,
+    "customization_agent_ms": 4.94,
+    "interview_prep_agent_ms": 1.36,
+    "career_assistant_ms": 1.14,
+    "application_tracker_workflow_ms": 26.28
+  },
+  "payload_estimates": {
+    "per_agent": {
+      "matching_agent": {
+        "char_count": 13185,
+        "estimated_tokens": 3297
+      },
+      "skill_gap_agent": {
+        "char_count": 13031,
+        "estimated_tokens": 3258
+      },
+      "customization_agent": {
+        "char_count": 8599,
+        "estimated_tokens": 2150
+      },
+      "interview_prep_agent": {
+        "char_count": 25438,
+        "estimated_tokens": 6360
+      },
+      "career_assistant": {
+        "char_count": 4449,
+        "estimated_tokens": 1113
+      }
+    },
+    "total_pipeline_chars": 64702,
+    "total_pipeline_estimated_tokens": 16178
+  }
+}
