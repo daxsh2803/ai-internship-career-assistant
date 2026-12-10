@@ -27,6 +27,16 @@ import { ApplicationsList } from "@/components/m4/ApplicationsList";
 import { AddApplicationModal } from "@/components/m4/AddApplicationModal";
 import { ApplicationDetailModal } from "@/components/m4/ApplicationDetailModal";
 
+const SORT_ORDER_BY_FIELD: Record<
+  "updated_at" | "deadline_date" | "applied_date" | "company_name",
+  "asc" | "desc"
+> = {
+  updated_at: "desc",
+  deadline_date: "asc",
+  applied_date: "desc",
+  company_name: "asc",
+};
+
 export default function ApplicationsPage() {
   const [applications, setApplications] = useState<ApplicationRecord[]>([]);
   const [dashboard, setDashboard] = useState<TrackerDashboardResponse | null>(null);
@@ -42,7 +52,6 @@ export default function ApplicationsPage() {
   const [sortBy, setSortBy] = useState<
     "updated_at" | "deadline_date" | "applied_date" | "company_name"
   >("updated_at");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
 
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -62,7 +71,7 @@ export default function ApplicationsPage() {
       applied_after: appliedAfter || undefined,
       applied_before: appliedBefore || undefined,
       sort_by: sortBy,
-      sort_order: sortOrder,
+      sort_order: SORT_ORDER_BY_FIELD[sortBy],
     };
 
     try {
@@ -92,7 +101,6 @@ export default function ApplicationsPage() {
     appliedAfter,
     appliedBefore,
     sortBy,
-    sortOrder,
   ]);
 
   useEffect(() => {
@@ -163,7 +171,6 @@ export default function ApplicationsPage() {
     setAppliedAfter("");
     setAppliedBefore("");
     setSortBy("updated_at");
-    setSortOrder("desc");
   };
 
   return (
@@ -276,39 +283,25 @@ export default function ApplicationsPage() {
             </div>
 
             {/* Sort Selector */}
-            <div className="flex items-center gap-1.5">
-              <select
-                aria-label="Sort by"
-                value={sortBy}
-                onChange={(e) =>
-                  setSortBy(
-                    e.target.value as
-                      | "updated_at"
-                      | "deadline_date"
-                      | "applied_date"
-                      | "company_name"
-                  )
-                }
-                className="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-white"
-              >
-                <option value="updated_at">Sort: Last Updated</option>
-                <option value="deadline_date">Sort: Deadline Date</option>
-                <option value="applied_date">Sort: Applied Date</option>
-                <option value="company_name">Sort: Company Name</option>
-              </select>
-
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"))
-                }
-                className="text-xs px-2.5 py-2 h-auto"
-              >
-                {sortOrder.toUpperCase()}
-              </Button>
-            </div>
+            <select
+              aria-label="Sort by"
+              value={sortBy}
+              onChange={(e) =>
+                setSortBy(
+                  e.target.value as
+                    | "updated_at"
+                    | "deadline_date"
+                    | "applied_date"
+                    | "company_name"
+                )
+              }
+              className="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-white"
+            >
+              <option value="updated_at">Sort: Last Updated</option>
+              <option value="deadline_date">Sort: Soonest Deadline</option>
+              <option value="applied_date">Sort: Recently Applied</option>
+              <option value="company_name">Sort: Company (A–Z)</option>
+            </select>
           </div>
 
           {/* Date Range Filters */}
