@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T13:46:25.514048+00:00",
+  "generated_at": "2026-12-10T14:02:18.665289+00:00",
   "dataset_total_jobs": 175,
   "rag_metrics": {
     "queries_evaluated": 5,
@@ -9,7 +9,7 @@
     "mean_in_domain_top_score": 0.7239,
     "mean_out_of_domain_top_score": 0.0,
     "score_separation": 0.7239,
-    "mean_query_latency_ms": 661.02
+    "mean_query_latency_ms": 692.27
   },
   "matching_accuracy": {
     "labeled_pairs_total": 4,
@@ -51,13 +51,13 @@
     ]
   },
   "agent_latency_ms": {
-    "rag_semantic_search_mean_ms": 661.02,
-    "matching_agent_ms": 1226.84,
-    "skill_gap_agent_ms": 1.19,
-    "customization_agent_ms": 4.94,
-    "interview_prep_agent_ms": 1.36,
-    "career_assistant_ms": 1.14,
-    "application_tracker_workflow_ms": 26.28
+    "rag_semantic_search_mean_ms": 692.27,
+    "matching_agent_ms": 1057.42,
+    "skill_gap_agent_ms": 1.01,
+    "customization_agent_ms": 3.36,
+    "interview_prep_agent_ms": 0.84,
+    "career_assistant_ms": 0.63,
+    "application_tracker_workflow_ms": 25.51
   },
   "payload_estimates": {
     "per_agent": {

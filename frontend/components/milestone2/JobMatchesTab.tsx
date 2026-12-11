@@ -401,7 +401,7 @@ export const JobMatchesTab: React.FC<JobMatchesTabProps> = ({
             AI Job-Resume Matching Agent
           </CardTitle>
           <CardDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            35% Required Skills, 25% Semantic Relevance, 20% Projects & Experience, 10% Preferred Skills, 10% Education + LLM Reasoning
+            40% Required Skills, 22% Semantic Relevance, 20% Projects &amp; Experience, 10% Education, 8% Preferred Skills + LLM Reasoning
           </CardDescription>
         </CardHeader>
 
@@ -710,7 +710,7 @@ export const JobMatchesTab: React.FC<JobMatchesTabProps> = ({
                         <div className="space-y-1">
                           <div className="flex justify-between text-[11px]">
                             <span className="text-slate-600 dark:text-slate-400">
-                              Required Skills (35% Weight)
+                              Required Skills (40% Weight)
                             </span>
                             <span className="font-semibold text-slate-900 dark:text-white">
                               {breakdown.required_skills_score.toFixed(1)}%
@@ -748,7 +748,7 @@ export const JobMatchesTab: React.FC<JobMatchesTabProps> = ({
                         <div className="space-y-1">
                           <div className="flex justify-between text-[11px]">
                             <span className="text-slate-600 dark:text-slate-400">
-                              Semantic Relevance (25% Weight)
+                              Semantic Relevance (22% Weight)
                             </span>
                             <span className="font-semibold text-slate-900 dark:text-white">
                               {breakdown.semantic_relevance_score.toFixed(1)}%
@@ -788,7 +788,7 @@ export const JobMatchesTab: React.FC<JobMatchesTabProps> = ({
                         <div className="space-y-1 sm:col-span-2">
                           <div className="flex justify-between text-[11px]">
                             <span className="text-slate-600 dark:text-slate-400">
-                              Preferred Skills (10% Weight)
+                              Preferred Skills (8% Weight)
                             </span>
                             <span className="font-semibold text-slate-900 dark:text-white">
                               {breakdown.preferred_skills_score.toFixed(1)}%

@@ -1,0 +1,164 @@
+{
+  "generated_at": "2026-12-11T06:16:08.218276+00:00",
+  "dataset_total_jobs": 175,
+  "rag_configuration": {
+    "chunking": {
+      "strategy": "section_aware",
+      "chunk_size_tokens": 512,
+      "chunk_overlap_tokens": 64,
+      "sections_per_job": 4,
+      "section_types": [
+        "overview",
+        "responsibilities",
+        "required_skills",
+        "preferred_skills"
+      ]
+    },
+    "vector_index": {
+      "hnsw:space": "cosine",
+      "hnsw:construction_ef": 128,
+      "hnsw:search_ef": 64,
+      "hnsw:M": 16
+    },
+    "hybrid_weights": {
+      "dense": 0.55,
+      "sparse": 0.45,
+      "rrf_k": 60
+    }
+  },
+  "rag_metrics": {
+    "queries_evaluated": 5,
+    "hit_at_1": 1.0,
+    "hit_at_5": 1.0,
+    "mrr": 1.0,
+    "mean_in_domain_top_score": 0.7612,
+    "mean_out_of_domain_top_score": 0.0,
+    "score_separation": 0.7612,
+    "mean_cold_query_latency_ms": 455.6,
+    "mean_warm_query_latency_ms": 0.06
+  },
+  "matching_accuracy": {
+    "labeled_pairs_total": 4,
+    "labeled_pairs_correct": 4,
+    "accuracy": 1.0,
+    "pairs": [
+      {
+        "candidate": "Daksh Singh",
+        "job_id": "job_001",
+        "expected": "strong",
+        "predicted": "strong",
+        "score": 84.2,
+        "correct": true
+      },
+      {
+        "candidate": "Daksh Singh",
+        "job_id": "job_027",
+        "expected": "weak",
+        "predicted": "weak",
+        "score": 41.09,
+        "correct": true
+      },
+      {
+        "candidate": "Aarav Sharma",
+        "job_id": "job_027",
+        "expected": "strong",
+        "predicted": "strong",
+        "score": 84.52,
+        "correct": true
+      },
+      {
+        "candidate": "Aarav Sharma",
+        "job_id": "job_001",
+        "expected": "weak",
+        "predicted": "weak",
+        "score": 31.84,
+        "correct": true
+      }
+    ]
+  },
+  "hard_case_validation": {
+    "synonym_normalization_matched_skills": [
+      "Docker",
+      "AWS",
+      "Kubernetes",
+      "CI/CD",
+      "GitHub Actions"
+    ],
+    "synonym_top_score": 67.62,
+    "synonym_experience_score": 82.5,
+    "education_score_with_cert_vs_without": {
+      "strong_cs_gpa_3_85": 96.0,
+      "alias_cs_gpa_3_90_work_exp": 96.0
+    },
+    "required_vs_preferred_weights": {
+      "required_skills": 0.4,
+      "semantic_relevance": 0.22,
+      "projects_experience": 0.2,
+      "education_qualifications": 0.1,
+      "preferred_skills": 0.08
+    }
+  },
+  "agent_latency_ms": {
+    "rag_semantic_search_cold_mean_ms": 455.6,
+    "rag_semantic_search_warm_mean_ms": 0.06,
+    "matching_agent_ms": 100.79,
+    "matching_agent_warm_ms": 10.75,
+    "skill_gap_agent_ms": 0.81,
+    "customization_agent_ms": 9.42,
+    "interview_prep_agent_ms": 1.2,
+    "career_assistant_ms": 1.0,
+    "application_tracker_workflow_ms": 43.23
+  },
+  "payload_estimates": {
+    "per_agent": {
+      "matching_agent": {
+        "char_count": 12588,
+        "estimated_tokens": 3147
+      },
+      "skill_gap_agent": {
+        "char_count": 9689,
+        "estimated_tokens": 2423
+      },
+      "customization_agent": {
+        "char_count": 6231,
+        "estimated_tokens": 1558
+      },
+      "interview_prep_agent": {
+        "char_count": 14851,
+        "estimated_tokens": 3713
+      },
+      "career_assistant": {
+        "char_count": 2718,
+        "estimated_tokens": 680
+      }
+    },
+    "total_pipeline_chars": 46077,
+    "total_pipeline_estimated_tokens": 11521
+  },
+  "optimized_prompt_stats": {
+    "job_resume_matching": {
+      "chars": 209,
+      "estimated_tokens": 53
+    },
+    "skill_gap_identification": {
+      "chars": 201,
+      "estimated_tokens": 51
+    },
+    "resume_customization": {
+      "chars": 198,
+      "estimated_tokens": 50
+    },
+    "cover_letter_generation": {
+      "chars": 209,
+      "estimated_tokens": 53
+    },
+    "interview_question_generation": {
+      "chars": 196,
+      "estimated_tokens": 49
+    },
+    "conversational_career_assistance": {
+      "chars": 168,
+      "estimated_tokens": 42
+    }
+  }
+}

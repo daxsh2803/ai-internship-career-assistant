@@ -1,3 +1,4 @@
+from collections import OrderedDict
 import math
 import re
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -24,10 +25,17 @@ class BM25Retriever:
         self.avg_doc_len = sum(self.doc_lens) / max(1, self.corpus_size)
 
         self.doc_freqs: Dict[str, int] = {}
-        for doc in self.tokenized_corpus:
-            unique_terms = set(doc)
-            for term in unique_terms:
+        self.doc_term_counts: List[Dict[str, int]] = []
+        self.postings: Dict[str, List[Tuple[int, int]]] = {}
+
+        for doc_idx, doc in enumerate(self.tokenized_corpus):
+            term_counts: Dict[str, int] = {}
+            for term in doc:
+                term_counts[term] = term_counts.get(term, 0) + 1
+            self.doc_term_counts.append(term_counts)
+            for term, tf in term_counts.items():
                 self.doc_freqs[term] = self.doc_freqs.get(term, 0) + 1
+                self.postings.setdefault(term, []).append((doc_idx, tf))
 
         self.idf: Dict[str, float] = {}
         for term, freq in self.doc_freqs.items():
@@ -44,32 +52,37 @@ class BM25Retriever:
         if not query_tokens:
             return []
 
-        scores: List[Tuple[str, float]] = []
-        for i, doc in enumerate(self.tokenized_corpus):
-            doc_len = self.doc_lens[i]
-            score = 0.0
-            term_counts: Dict[str, int] = {}
-            for t in doc:
-                term_counts[t] = term_counts.get(t, 0) + 1
+        doc_scores: Dict[int, float] = {}
+        avg_len = max(1.0, self.avg_doc_len)
+        for q in query_tokens:
+            idf_val = self.idf.get(q)
+            if idf_val is None:
+                continue
+            for doc_idx, tf in self.postings.get(q, ()):
+                doc_len = self.doc_lens[doc_idx]
+                denom = tf + self.k1 * (1.0 - self.b + self.b * (doc_len / avg_len))
+                doc_scores[doc_idx] = doc_scores.get(doc_idx, 0.0) + (
+                    idf_val * (tf * (self.k1 + 1.0)) / denom
+                )
 
-            for q in query_tokens:
-                if q not in term_counts:
-                    continue
-                tf = term_counts[q]
-                idf_val = self.idf.get(q, 0.0)
-                denom = tf + self.k1 * (1.0 - self.b + self.b * (doc_len / max(1.0, self.avg_doc_len)))
-                score += idf_val * (tf * (self.k1 + 1.0)) / denom
+        if not doc_scores:
+            return []
 
-            if score > 0:
-                scores.append((self.chunk_ids[i], score))
-
-        scores.sort(key=lambda x: x[1], reverse=True)
-        return scores[:top_n]
+        ranked = sorted(doc_scores.items(), key=lambda x: x[1], reverse=True)[:top_n]
+        return [(self.chunk_ids[doc_idx], score) for doc_idx, score in ranked]
 
 class HybridRetrievalService:
     _instance: Optional["HybridRetrievalService"] = None
+    DENSE_WEIGHT: float = 0.55
+    SPARSE_WEIGHT: float = 0.45
+    RRF_K: int = 60
 
-    def __init__(self, data_file: Optional[str] = None, vectorstore_dir: Optional[str] = None):
+    def __init__(
+        self,
+        data_file: Optional[str] = None,
+        vectorstore_dir: Optional[str] = None,
+        cache_maxsize: int = 256,
+    ):
         self.data_loader = DatasetLoaderService.get_instance(data_file)
         self.embedding_service = LocalEmbeddingService.get_instance()
         self.vectorstore_dir = vectorstore_dir or "data/vectorstore"
@@ -82,11 +95,31 @@ class HybridRetrievalService:
         chunk_ids = [c.chunk_id for c in self.all_chunks]
         self.bm25 = BM25Retriever(corpus=corpus, chunk_ids=chunk_ids)
 
+        self._cache_maxsize = max(32, cache_maxsize)
+        self._result_cache: "OrderedDict[Tuple[Any, ...], SemanticSearchResponse]" = OrderedDict()
+        self.cache_hits = 0
+        self.cache_misses = 0
+
     @classmethod
     def get_instance(cls, data_file: Optional[str] = None, vectorstore_dir: Optional[str] = None) -> "HybridRetrievalService":
         if cls._instance is None:
             cls._instance = cls(data_file, vectorstore_dir)
         return cls._instance
+
+    def clear_cache(self) -> None:
+        self._result_cache.clear()
+        self.cache_hits = 0
+        self.cache_misses = 0
+
+    def get_cache_stats(self) -> Dict[str, Any]:
+        total = self.cache_hits + self.cache_misses
+        return {
+            "entries": len(self._result_cache),
+            "maxsize": self._cache_maxsize,
+            "cache_hits": self.cache_hits,
+            "cache_misses": self.cache_misses,
+            "hit_rate": round(self.cache_hits / total, 4) if total else 0.0,
+        }
 
     def search(
         self,
@@ -99,13 +132,30 @@ class HybridRetrievalService:
         if not query or not query.strip():
             return SemanticSearchResponse(total_matches=0, query=query, results=[])
 
-        dense_ranked_chunks = self._dense_search(query, top_n=60)
-        sparse_ranked_chunks = self._sparse_search(query, top_n=60)
+        norm_query = " ".join(query.strip().split())
+        cache_key = (
+            norm_query.lower(),
+            domain.strip().lower() if domain else None,
+            is_remote,
+            top_k,
+            bool(use_reranker),
+        )
+        cached = self._result_cache.get(cache_key)
+        if cached is not None:
+            self.cache_hits += 1
+            self._result_cache.move_to_end(cache_key)
+            return cached.model_copy(deep=False)
+
+        self.cache_misses += 1
+        dense_top_n = 45 if top_k <= 10 else 60
+        sparse_top_n = 45 if top_k <= 10 else 60
+        dense_ranked_chunks = self._dense_search(norm_query, top_n=dense_top_n)
+        sparse_ranked_chunks = self._sparse_search(norm_query, top_n=sparse_top_n)
 
         fused_chunk_scores = self._reciprocal_rank_fusion(
             dense_ranked_chunks,
             sparse_ranked_chunks,
-            k=60,
+            k=self.RRF_K,
         )
 
         job_chunks_map: Dict[str, List[Tuple[JobChunk, float]]] = {}
@@ -134,13 +184,26 @@ class HybridRetrievalService:
             job_base_scores[job_id] += rrf_score
 
         if not job_chunks_map:
-            return SemanticSearchResponse(total_matches=0, query=query, results=[])
+            empty_res = SemanticSearchResponse(total_matches=0, query=query, results=[])
+            self._store_cache(cache_key, empty_res)
+            return empty_res
 
         sorted_job_ids = sorted(job_base_scores.keys(), key=lambda jid: job_base_scores[jid], reverse=True)
-        candidate_job_ids = sorted_job_ids[:25]
+        rerank_pool = min(12, max(top_k + 4, 8)) if top_k <= 10 else min(25, top_k + 5)
+        candidate_job_ids = sorted_job_ids[:rerank_pool]
 
         if use_reranker and candidate_job_ids:
-            final_job_scores = self._cross_encoder_rerank(query, candidate_job_ids)
+            ce_scores = self._cross_encoder_rerank(norm_query, candidate_job_ids)
+            max_rrf = max((job_base_scores[jid] for jid in candidate_job_ids), default=1.0) or 1.0
+            final_job_scores = {}
+            for jid in candidate_job_ids:
+                ce_prob = ce_scores.get(jid, 0.0)
+                if ce_prob < 0.05:
+                    # Keep calibrated near-zero probability for out-of-domain queries
+                    final_job_scores[jid] = ce_prob
+                else:
+                    norm_rrf = job_base_scores[jid] / max_rrf
+                    final_job_scores[jid] = (0.85 * ce_prob) + (0.15 * norm_rrf)
         else:
             final_job_scores = {jid: job_base_scores[jid] for jid in candidate_job_ids}
 
@@ -169,11 +232,18 @@ class HybridRetrievalService:
                 )
             )
 
-        return SemanticSearchResponse(
+        response = SemanticSearchResponse(
             total_matches=len(result_items),
             query=query,
             results=result_items,
         )
+        self._store_cache(cache_key, response)
+        return response
+
+    def _store_cache(self, key: Tuple[Any, ...], response: SemanticSearchResponse) -> None:
+        self._result_cache[key] = response
+        if len(self._result_cache) > self._cache_maxsize:
+            self._result_cache.popitem(last=False)
 
     def _dense_search(self, query: str, top_n: int = 60) -> List[Tuple[str, float]]:
         try:
@@ -213,10 +283,10 @@ class HybridRetrievalService:
         rrf_scores: Dict[str, float] = {}
 
         for rank, (chunk_id, _) in enumerate(dense_results, start=1):
-            rrf_scores[chunk_id] = rrf_scores.get(chunk_id, 0.0) + (1.0 / (k + rank))
+            rrf_scores[chunk_id] = rrf_scores.get(chunk_id, 0.0) + (self.DENSE_WEIGHT / (k + rank))
 
         for rank, (chunk_id, _) in enumerate(sparse_results, start=1):
-            rrf_scores[chunk_id] = rrf_scores.get(chunk_id, 0.0) + (1.0 / (k + rank))
+            rrf_scores[chunk_id] = rrf_scores.get(chunk_id, 0.0) + (self.SPARSE_WEIGHT / (k + rank))
 
         return rrf_scores
 
@@ -225,7 +295,11 @@ class HybridRetrievalService:
         for jid in job_ids:
             job = self.jobs[jid]
             skills = ", ".join(job.required_skills)
-            text = f"Title: {job.job_title}. Company: {job.company}. Domain: {job.domain}. Required Skills: {skills}. Description: {job.job_description}"
+            desc_snippet = (job.job_description or "")[:260].strip()
+            text = (
+                f"Title: {job.job_title}. Company: {job.company}. Domain: {job.domain}. "
+                f"Required Skills: {skills}. Overview: {desc_snippet}"
+            )
             candidate_texts.append(text)
 
         raw_scores = self.embedding_service.rerank(query, candidate_texts)

@@ -11,6 +11,31 @@ class JobChunk(BaseModel):
     metadata: Dict[str, Union[str, int, float, bool]] = Field(default_factory=dict)
 
 class ChunkingService:
+    DEFAULT_CHUNK_SIZE: int = 512
+    DEFAULT_CHUNK_OVERLAP: int = 64
+    SECTION_TYPES: tuple = ("overview", "responsibilities", "required_skills", "preferred_skills")
+
+    @classmethod
+    def get_chunking_config(cls) -> Dict[str, Any]:
+        """Return documented section-aware chunking parameters for internship postings."""
+        return {
+            "strategy": "section_aware",
+            "chunk_size_tokens": cls.DEFAULT_CHUNK_SIZE,
+            "chunk_overlap_tokens": cls.DEFAULT_CHUNK_OVERLAP,
+            "sections_per_job": len(cls.SECTION_TYPES),
+            "section_types": list(cls.SECTION_TYPES),
+        }
+
+    @staticmethod
+    def _bound_section_text(text: str, max_chars: int = 2048, overlap_chars: int = 256) -> str:
+        """Clamp overly long raw text at word boundaries while preserving context."""
+        cleaned = text.strip()
+        if len(cleaned) <= max_chars:
+            return cleaned
+        head = cleaned[: max_chars - overlap_chars].rsplit(" ", 1)[0]
+        tail = cleaned[max(0, len(cleaned) - overlap_chars) :]
+        return f"{head} ... {tail}".strip()
+
     @staticmethod
     def chunk_job(job: StandardJobPosting) -> List[JobChunk]:
         chunks: List[JobChunk] = []
@@ -19,13 +44,14 @@ class ChunkingService:
         skills_str = ", ".join(job.required_skills) if job.required_skills else ""
         stipend_str = str(job.stipend) if job.stipend else "Not specified"
 
+        overview_desc = ChunkingService._bound_section_text(job.job_description, max_chars=1600, overlap_chars=160)
         overview_text = (
             f"Title: {job.job_title}\n"
             f"Company: {job.company}\n"
             f"Domain: {job.domain}\n"
             f"Location: {job.location} ({work_mode_str})\n"
             f"Remote Available: {remote_str}\n"
-            f"Overview: {job.job_description}"
+            f"Overview: {overview_desc}"
         )
         chunks.append(
             JobChunk(

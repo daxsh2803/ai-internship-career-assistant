@@ -29,6 +29,7 @@ from app.services.customization_agent import ResumeCoverLetterCustomizationAgent
 from app.services.dataset_loader import DatasetLoaderService
 from app.services.interview_prep_agent import InterviewPreparationAgent
 from app.services.matching_agent import JobResumeMatchingAgent
+from app.services.optimized_prompts import build_assistant_llm_prompt
 from app.services.retrieval_service import HybridRetrievalService
 from app.services.skill_gap_agent import SkillGapAgent
 
@@ -313,12 +314,13 @@ class ConversationalCareerAssistant:
         cos_sim = self.matching_agent.embedding_service.cosine_similarity(candidate_emb, job_emb)
         sem_score = min(100.0, max(0.0, cos_sim * 100.0))
 
+        w = self.matching_agent.FACET_WEIGHTS
         overall_score = round(
-            0.35 * req_score
-            + 0.25 * sem_score
-            + 0.20 * proj_score
-            + 0.10 * pref_score
-            + 0.10 * edu_score,
+            w["required_skills"] * req_score
+            + w["semantic_relevance"] * sem_score
+            + w["projects_experience"] * proj_score
+            + w["preferred_skills"] * pref_score
+            + w["education_qualifications"] * edu_score,
             2,
         )
 
@@ -363,20 +365,15 @@ class ConversationalCareerAssistant:
         sb = match_res.score_breakdown
         reply = (
             f"### Match Score Breakdown: {job.job_title} at {job.company}\n\n"
-            f"Your overall match score is **{match_res.overall_match_score}%** (**{match_res.recommendation_tier}**). "
-            f"Here is how your profile scored across our 5 calibrated dimensions:\n\n"
-            f"1. **Required Skills (35% weight)**: **{sb.required_skills_score}%**\n"
-            f"   - **Matched**: {', '.join(match_res.matched_skills) if match_res.matched_skills else 'None'}\n"
-            f"   - **Missing**: {', '.join(match_res.missing_required_skills) if match_res.missing_required_skills else 'None'}\n"
-            f"2. **Semantic Relevance (25% weight)**: **{sb.semantic_relevance_score}%**\n"
-            f"   - Dense embedding cosine similarity indicates high domain alignment between your experience and this position.\n"
-            f"3. **Projects & Practical Experience (20% weight)**: **{sb.projects_experience_score}%**\n"
-            f"   - Your featured projects demonstrate practical implementation of relevant system architectures.\n"
-            f"4. **Preferred Skills (10% weight)**: **{sb.preferred_skills_score}%**\n"
-            f"   - Bonus skills overlap giving you a competitive edge.\n"
-            f"5. **Education & Qualifications (10% weight)**: **{sb.education_qualifications_score}%**\n"
-            f"   - Your academic standing in {candidate.degree_major or 'Computer Science'} at {candidate.university_name or 'University'} satisfies requirements.\n\n"
-            f"**Strategic Assessment**: {match_res.reasoning}"
+            f"**Overall Match Score**: **{match_res.overall_match_score}%** (**{match_res.recommendation_tier}**)\n\n"
+            f"1. **Required Skills (40%)**: **{sb.required_skills_score}%** — "
+            f"Matched: {', '.join(match_res.matched_skills) or 'None'} | "
+            f"Missing: {', '.join(match_res.missing_required_skills) or 'None'}\n"
+            f"2. **Semantic Relevance (22%)**: **{sb.semantic_relevance_score}%**\n"
+            f"3. **Projects & Experience (20%)**: **{sb.projects_experience_score}%**\n"
+            f"4. **Education & Qualifications (10%)**: **{sb.education_qualifications_score}%**\n"
+            f"5. **Preferred Skills (8%)**: **{sb.preferred_skills_score}%**\n\n"
+            f"**Summary**: {match_res.reasoning}"
         )
 
         referenced_jobs = [{
@@ -416,7 +413,6 @@ class ConversationalCareerAssistant:
         lines = [
             f"### Skill Gap Analysis: {job.job_title} at {job.company}",
             f"**Readiness Level**: **{gap_res.readiness_level}** (Score: **{gap_res.overall_readiness_score}%**)\n",
-            "Here is the breakdown of competencies you need to address:\n"
         ]
 
         for cat_key, gap_list in gap_res.gaps_by_category.items():
@@ -426,15 +422,13 @@ class ConversationalCareerAssistant:
             lines.append(f"#### {cat_title}")
             for g in gap_list:
                 lines.append(
-                    f"- **{g.item_name}** [{g.severity} Priority]\n"
-                    f"  - *Why it matters*: {g.importance_for_role}\n"
-                    f"  - *Current evidence*: {g.current_evidence}"
+                    f"- **{g.item_name}** [{g.severity}] — {g.current_evidence} ({g.importance_for_role})"
                 )
             lines.append("")
 
         if gap_res.personalized_action_plan:
-            lines.append("#### Recommended Action Plan")
-            for step in gap_res.personalized_action_plan:
+            lines.append("#### Action Plan")
+            for step in gap_res.personalized_action_plan[:3]:
                 lines.append(f"- {step}")
 
         reply = "\n".join(lines)
@@ -660,27 +654,23 @@ class ConversationalCareerAssistant:
         resps = "\n".join([f"- {r}" for r in job.responsibilities[:4]]) if job.responsibilities else "- Engineering contributions"
         quals = "\n".join([f"- {q}" for q in job.qualifications[:3]]) if job.qualifications else "- Pursuing Degree in CS/related"
 
-        cand_skills_lower = {s.lower() for s in self.matching_agent._extract_all_candidate_skills(candidate)}
-        matched = [s for s in job.required_skills if s.lower() in cand_skills_lower]
-        missing = [s for s in job.required_skills if s.lower() not in cand_skills_lower]
+        cand_skills_norm = {
+            self.matching_agent._normalize_token(s)
+            for s in self.matching_agent._extract_all_candidate_skills(candidate)
+        }
+        matched = [s for s in job.required_skills if self.matching_agent._match_skill(cand_skills_norm, s)]
+        missing = [s for s in job.required_skills if s not in matched]
 
         reply = (
             f"### Job Profile & Requirements: {job.job_title} at {job.company} (`{job.id}`)\n\n"
-            f"Here are the verified specifications for this role from our curated database:\n\n"
-            f"- **Domain**: {job.domain}\n"
-            f"- **Location & Work Mode**: {loc}\n"
-            f"- **Stipend**: **{stipend}**\n\n"
-            f"#### Required Technical Skills\n"
-            f"**{req_skills}**\n\n"
-            f"#### Preferred Qualifications\n"
-            f"**{pref_skills}**\n\n"
-            f"#### Key Responsibilities\n"
-            f"{resps}\n\n"
-            f"#### Eligibility & Qualifications\n"
-            f"{quals}\n\n"
-            f"#### Candidate Fit Comparison\n"
-            f"- **You currently possess**: {', '.join(matched) if matched else 'Foundational background'}\n"
-            f"- **You need to demonstrate/acquire**: {', '.join(missing) if missing else 'All core skills satisfied!'}"
+            f"- **Domain**: {job.domain} | **Location**: {loc} | **Stipend**: **{stipend}**\n\n"
+            f"#### Required Technical Skills\n**{req_skills}**\n\n"
+            f"#### Preferred Qualifications\n**{pref_skills}**\n\n"
+            f"#### Key Responsibilities\n{resps}\n\n"
+            f"#### Eligibility\n{quals}\n\n"
+            f"#### Your Fit\n"
+            f"- **Matched**: {', '.join(matched) if matched else 'Foundational CS background'}\n"
+            f"- **Missing**: {', '.join(missing) if missing else 'All core skills satisfied!'}"
         )
 
         referenced_jobs = [{

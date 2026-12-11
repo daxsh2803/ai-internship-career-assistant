@@ -18,6 +18,10 @@ from app.schemas.job import StandardJobPosting
 from app.schemas.matching import CandidateProfile
 from app.services.dataset_loader import DatasetLoaderService
 from app.services.matching_agent import SYNONYM_MAP
+from app.services.optimized_prompts import (
+    build_cover_letter_llm_prompt,
+    build_resume_customization_llm_prompt,
+)
 
 REVERSE_SYNONYM_MAP: Dict[str, str] = {}
 for _canon, _syns in SYNONYM_MAP.items():
@@ -339,12 +343,12 @@ class ResumeCoverLetterCustomizationAgent:
             SectionPriority(
                 section_name="Professional Summary",
                 priority_rank=1,
-                reason="Provides an immediate, highly targeted value proposition tailored directly to the target role and company mission.",
+                reason=f"Leads with direct value alignment for {job.job_title} at {job.company}.",
             ),
             SectionPriority(
                 section_name="Technical Skills",
                 priority_rank=2,
-                reason="Enables rapid ATS algorithmic indexing and recruiter scanning of verified candidate competencies aligned with core role requirements.",
+                reason="Front-loads verified candidate stack matching core ATS keywords.",
             ),
         ]
 
@@ -354,30 +358,30 @@ class ResumeCoverLetterCustomizationAgent:
                 SectionPriority(
                     section_name="Featured Technical Projects",
                     priority_rank=3,
-                    reason=f"Elevated above work experience because candidate projects demonstrate direct hands-on implementation of target tech stack ({tech_sample}).",
+                    reason=f"Elevated above experience for direct hands-on proof in {tech_sample}.",
                 )
             )
             priorities.append(
                 SectionPriority(
                     section_name="Professional Experience",
                     priority_rank=4,
-                    reason="Demonstrates practical workplace contributions, cross-functional collaboration, and professional engineering hygiene.",
+                    reason="Demonstrates practical teamwork and engineering delivery.",
                 )
             )
         else:
-            tech_sample = ", ".join(list(exp_matched_techs)[:3]) if exp_matched_techs else "production technologies"
+            tech_sample = ", ".join(list(exp_matched_techs)[:3]) if exp_matched_techs else "production tools"
             priorities.append(
                 SectionPriority(
                     section_name="Professional Experience",
                     priority_rank=3,
-                    reason=f"Prioritized to showcase verified commercial delivery and industry track record with relevant tools ({tech_sample}).",
+                    reason=f"Prioritized for proven industry delivery with {tech_sample}.",
                 )
             )
             priorities.append(
                 SectionPriority(
                     section_name="Featured Technical Projects",
                     priority_rank=4,
-                    reason="Highlights independent engineering initiative and architectural depth through end-to-end deliverables.",
+                    reason="Showcases end-to-end independent engineering architecture.",
                 )
             )
 
@@ -385,7 +389,7 @@ class ResumeCoverLetterCustomizationAgent:
             SectionPriority(
                 section_name="Education",
                 priority_rank=5,
-                reason="Validates foundational academic qualifications, degree major, coursework rigor, and academic standing.",
+                reason="Confirms CS/engineering degree foundation and GPA standing.",
             )
         )
 
@@ -394,7 +398,7 @@ class ResumeCoverLetterCustomizationAgent:
                 SectionPriority(
                     section_name="Certifications & Continuous Learning",
                     priority_rank=6,
-                    reason="Provides verifiable external accreditation validating ongoing technical upskilling and self-directed mastery.",
+                    reason="Third-party verification of technical cloud/engineering proficiency.",
                 )
             )
 
@@ -450,15 +454,15 @@ class ResumeCoverLetterCustomizationAgent:
             techs_str = ", ".join(matched_techs) if matched_techs else ", ".join(str(t) for t in techs_list[:3])
 
             relevance = (
-                f"Directly showcases production-grade implementation of {techs_str} aligning with core {job.job_title} responsibilities at {job.company}."
+                f"Demonstrates applied {techs_str} skills matching {job.job_title} at {job.company}."
                 if matched_techs
-                else f"Demonstrates robust software development lifecycle execution, data architecture, and full-stack system implementation relevant to {job.domain} engineering."
+                else f"Shows end-to-end software architecture relevant to {job.domain}."
             )
 
             tailored_desc = orig_desc
             if orig_desc:
                 first_sentence = orig_desc.split(".")[0].strip()
-                tailored_desc = f"{first_sentence}. Engineered high-performance architecture using {techs_str}, ensuring scalability, maintainable code structures, and adherence to production software engineering standards."
+                tailored_desc = f"{first_sentence}. Built with {techs_str} for reliable, maintainable execution."
 
             highlighted_projects.append(
                 HighlightedProject(
@@ -511,10 +515,10 @@ class ResumeCoverLetterCustomizationAgent:
                     used_kw = relevant_techs[:2] if relevant_techs else [str(t) for t in techs[:2]]
 
                     if used_kw:
-                        kw_clause = f" leveraging {', '.join(used_kw)}"
-                        improved_text = f"{improved_action} {cleaned_body}{kw_clause}, optimizing system throughput and maintainability."
+                        kw_clause = f" using {', '.join(used_kw)}"
+                        improved_text = f"{improved_action} {cleaned_body}{kw_clause}, improving reliability and throughput."
                     else:
-                        improved_text = f"{improved_action} {cleaned_body}, enhancing modularity and system performance."
+                        improved_text = f"{improved_action} {cleaned_body}, improving modularity and runtime speed."
 
                     improvements.append(
                         BulletImprovement(
@@ -523,7 +527,7 @@ class ResumeCoverLetterCustomizationAgent:
                             original_bullet=s,
                             improved_bullet=improved_text,
                             incorporated_keywords=used_kw,
-                            rationale=f"Transformed passive description into an active achievement statement led by strong action verb '{improved_action}' and grounded in verified technologies.",
+                            rationale=f"Replaced passive phrasing with action verb '{improved_action}' and verified tech.",
                         )
                     )
 
@@ -551,9 +555,9 @@ class ResumeCoverLetterCustomizationAgent:
                     used_kw = relevant_techs[:2] if relevant_techs else [str(t) for t in techs[:2]]
 
                     if used_kw:
-                        improved_text = f"{improved_action} {cleaned_body} utilizing {', '.join(used_kw)}, driving robust operational execution across sprint milestones."
+                        improved_text = f"{improved_action} {cleaned_body} with {', '.join(used_kw)}, delivering reliable sprint milestones."
                     else:
-                        improved_text = f"{improved_action} {cleaned_body}, ensuring seamless cross-functional delivery and engineering quality."
+                        improved_text = f"{improved_action} {cleaned_body}, ensuring dependable team delivery."
 
                     improvements.append(
                         BulletImprovement(
@@ -562,7 +566,7 @@ class ResumeCoverLetterCustomizationAgent:
                             original_bullet=s,
                             improved_bullet=improved_text,
                             incorporated_keywords=used_kw,
-                            rationale=f"Elevated commercial impact using action verb '{improved_action}' and verified engineering terminology.",
+                            rationale=f"Action-led bullet '{improved_action}' grounded in verified stack.",
                         )
                     )
 
@@ -576,22 +580,18 @@ class ResumeCoverLetterCustomizationAgent:
 
         if tone == "enthusiastic":
             return (
-                f"Driven and highly motivated {degree_str} student with passionate expertise in {skills_str}. "
-                f"Eager to bring demonstrated hands-on technical problem-solving and architectural initiative to the "
-                f"{job.job_title} role at {job.company}, contributing energetic collaboration and high-quality software engineering."
+                f"Driven {degree_str} student with hands-on proficiency in {skills_str}. "
+                f"Excited to apply strong technical problem-solving and engineering ownership as a {job.job_title} at {job.company}."
             )
         elif tone == "concise":
             return (
-                f"{degree_str} candidate specialized in {skills_str}. Proven hands-on track record building "
-                f"resilient systems and verified project implementations. Targeted at delivering immediate engineering impact "
-                f"for the {job.job_title} position at {job.company}."
+                f"{degree_str} candidate skilled in {skills_str}, targeting immediate impact as a "
+                f"{job.job_title} at {job.company}."
             )
         else:
             return (
-                f"Results-oriented {degree_str} candidate with verified competencies in {skills_str}. "
-                f"Demonstrates a disciplined software engineering foundation across full-lifecycle development, data architecture, "
-                f"and robust system implementation. Well-prepared to leverage technical problem-solving capabilities to drive "
-                f"measurable business and technical outcomes as a {job.job_title} at {job.company}."
+                f"{degree_str} candidate with verified expertise in {skills_str} and applied systems projects. "
+                f"Prepared to deliver reliable, tested engineering work as a {job.job_title} at {job.company}."
             )
 
     def _generate_tailored_markdown(
@@ -762,32 +762,24 @@ class ResumeCoverLetterCustomizationAgent:
         req_skills_str = ", ".join(job.required_skills[:3]) if job.required_skills else "core software engineering"
 
         body_p1 = (
-            f"My technical background directly addresses the core competencies sought for the {job.job_title} role. "
-            f"Through hands-on system development, I have established solid proficiency in {skills_phrase}. "
-            f"These capabilities enable me to rapidly understand codebase architectures, write clean and tested code, "
-            f"and effectively support requirements centered on {req_skills_str}."
+            f"My technical experience aligns closely with the {job.job_title} requirements ({req_skills_str}). "
+            f"Across hands-on systems work, I have built reliable, tested software using {skills_phrase}."
         )
 
         body_p2 = (
-            f"A representative demonstration of my technical execution is my work on {project_name}. "
-            f"Leveraging {project_tech_str}, I architected modular software components, integrated verified data handling protocols, "
-            f"and resolved intricate edge cases to ensure optimal runtime performance. "
-            f"This experience solidified my understanding of end-to-end delivery and high code quality standards."
+            f"In {project_name}, I used {project_tech_str} to design modular components, handle edge cases, "
+            f"and improve runtime efficiency—reinforcing disciplined end-to-end delivery."
         )
 
         body_p3 = (
-            f"What particularly attracts me to {job.company} is your commitment to technical excellence and impact within the {job.domain} space. "
-            f"I am eager to bring a collaborative mindset, rapid adaptability, and continuous learning ethic to your team, "
-            f"ensuring that I actively advance ongoing product milestones from day one."
+            f"I am drawn to {job.company}'s work in {job.domain} and eager to contribute quickly within a collaborative team."
         )
 
         if custom_instructions and len(custom_instructions.strip()) > 5:
-            body_p3 += f" In alignment with my personal engineering focus, I am especially motivated to {custom_instructions.strip()}."
+            body_p3 += f" Specifically, I aim to {custom_instructions.strip()}."
 
         closing = (
-            f"Thank you for your time and consideration. I welcome the opportunity to discuss how my technical competencies, "
-            f"project achievements, and disciplined engineering approach align with {job.company}'s objectives. "
-            f"I look forward to speaking with you."
+            f"Thank you for your time and consideration. I look forward to discussing how my background supports {job.company}'s goals."
         )
 
         sign_off = f"Sincerely,\n{candidate_name}"

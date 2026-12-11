@@ -1,3 +1,4 @@
+from collections import OrderedDict
 import hashlib
 import math
 import os
@@ -33,18 +34,37 @@ class LocalEmbeddingService:
     _model = None
     _reranker = None
     _chroma_client = None
+    HNSW_INDEX_CONFIG: Dict[str, Any] = {
+        "hnsw:space": "cosine",
+        "hnsw:construction_ef": 128,
+        "hnsw:search_ef": 64,
+        "hnsw:M": 16,
+    }
 
-    def __init__(self):
+    def __init__(self, embedding_cache_size: int = 512):
         self.model_name = settings.EMBEDDING_MODEL_NAME
         self.dim = settings.EMBEDDING_DIM
         self.reranker_model_name = "cross-encoder/ms-marco-MiniLM-L-6-v2"
         self.vectorstore_path = Path("./data/vectorstore")
+        self._embedding_cache_size = max(64, embedding_cache_size)
+        self._embedding_cache: "OrderedDict[str, List[float]]" = OrderedDict()
+        self._collection_cache: Dict[str, Any] = {}
+        self.cache_hits = 0
+        self.cache_misses = 0
 
     @classmethod
     def get_instance(cls) -> "LocalEmbeddingService":
         if cls._instance is None:
             cls._instance = LocalEmbeddingService()
         return cls._instance
+
+    def warmup(self) -> None:
+        """Pre-load embedding and cross-encoder singletons so first request avoids cold start."""
+        self._load_model()
+        self._load_reranker()
+
+    def get_index_config(self) -> Dict[str, Any]:
+        return dict(self.HNSW_INDEX_CONFIG)
 
     def _load_model(self):
         if self._model is not None:
@@ -75,14 +95,34 @@ class LocalEmbeddingService:
     def get_embedding(self, text: str) -> List[float]:
         if not text or not text.strip():
             return [0.0] * self.dim
+        cleaned = text.strip()
+        cached = self._embedding_cache.get(cleaned)
+        if cached is not None:
+            self.cache_hits += 1
+            self._embedding_cache.move_to_end(cleaned)
+            return cached
+
+        self.cache_misses += 1
         self._load_model()
+        vec_list: Optional[List[float]] = None
         if self._model is not None:
             try:
-                vec = self._model.encode(text.strip(), normalize_embeddings=True)
-                return [float(x) for x in vec]
+                vec = self._model.encode(cleaned, normalize_embeddings=True)
+                vec_list = vec.tolist() if hasattr(vec, "tolist") else [float(x) for x in vec]
             except Exception:
-                pass
-        return self._generate_fallback_vector(text.strip())
+                vec_list = None
+        if vec_list is None:
+            vec_list = self._generate_fallback_vector(cleaned)
+
+        self._embedding_cache[cleaned] = vec_list
+        if len(self._embedding_cache) > self._embedding_cache_size:
+            self._embedding_cache.popitem(last=False)
+        return vec_list
+
+    def clear_embedding_cache(self) -> None:
+        self._embedding_cache.clear()
+        self.cache_hits = 0
+        self.cache_misses = 0
 
     def get_embeddings(self, texts: List[str], batch_size: int = 64) -> List[List[float]]:
         cleaned = [t.strip() if t and t.strip() else "" for t in texts]
@@ -102,14 +142,14 @@ class LocalEmbeddingService:
                 pass
         return [self._generate_fallback_vector(t) for t in cleaned]
 
-    def rerank(self, query: str, candidate_texts: List[str]) -> List[float]:
+    def rerank(self, query: str, candidate_texts: List[str], batch_size: int = 32) -> List[float]:
         if not candidate_texts:
             return []
         self._load_reranker()
         if self._reranker is not None:
             try:
                 pairs = [[query, text] for text in candidate_texts]
-                scores = self._reranker.predict(pairs)
+                scores = self._reranker.predict(pairs, batch_size=batch_size, show_progress_bar=False)
                 return [float(s) for s in scores]
             except Exception:
                 pass
@@ -137,12 +177,12 @@ class LocalEmbeddingService:
     def cosine_similarity(v1: List[float], v2: List[float]) -> float:
         if len(v1) != len(v2) or not v1:
             return 0.0
-        dot = sum(a * b for a, b in zip(v1, v2))
-        norm1 = math.sqrt(sum(a * a for a in v1))
-        norm2 = math.sqrt(sum(b * b for b in v2))
-        if norm1 < 1e-6 or norm2 < 1e-6:
+        a = np.asarray(v1, dtype=np.float32)
+        b = np.asarray(v2, dtype=np.float32)
+        denom = float(np.linalg.norm(a) * np.linalg.norm(b))
+        if denom < 1e-6:
             return 0.0
-        return float(dot / (norm1 * norm2))
+        return float(np.dot(a, b) / denom)
 
     def get_chroma_client(self, persist_dir: Optional[str] = None):
         target_dir = Path(persist_dir) if persist_dir else self.vectorstore_path
@@ -154,11 +194,17 @@ class LocalEmbeddingService:
         return self._chroma_client
 
     def get_collection(self, collection_name: str = "internship_chunks", persist_dir: Optional[str] = None):
+        target_dir = str(Path(persist_dir).resolve()) if persist_dir else str(self.vectorstore_path.resolve())
+        cache_key = f"{target_dir}::{collection_name}"
+        if cache_key in self._collection_cache:
+            return self._collection_cache[cache_key]
         client = self.get_chroma_client(persist_dir)
-        return client.get_or_create_collection(
+        collection = client.get_or_create_collection(
             name=collection_name,
             metadata={"hnsw:space": "cosine"},
         )
+        self._collection_cache[cache_key] = collection
+        return collection
 
     def index_chunks(
         self,

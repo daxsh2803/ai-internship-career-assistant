@@ -1,4 +1,6 @@
 
+from collections import OrderedDict
+import hashlib
 import tempfile
 from pathlib import Path
 from typing import Optional
@@ -28,6 +30,9 @@ from app.services.pdf_service import PdfService
 from app.services.retrieval_service import HybridRetrievalService
 
 router = APIRouter(prefix="/jobs", tags=["Job Postings & Discovery"])
+
+_PARSED_RESUME_CACHE_MAXSIZE = 128
+_PARSED_RESUME_CACHE: "OrderedDict[str, CandidateProfile]" = OrderedDict()
 
 @router.get("", response_model=JobListResponse)
 async def list_jobs(
@@ -86,33 +91,43 @@ async def match_resume(
     use_llm_reasoning: bool = Form(False),
 ):
     content = await file.read()
-    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
-        tmp.write(content)
-        tmp_path = Path(tmp.name)
+    pdf_sha256 = hashlib.sha256(content).hexdigest()
+    cached_profile = _PARSED_RESUME_CACHE.get(pdf_sha256)
 
-    try:
-        raw_text = PdfService.extract_text_from_pdf(tmp_path)
-    finally:
-        if tmp_path.exists():
-            tmp_path.unlink()
+    if cached_profile is not None:
+        _PARSED_RESUME_CACHE.move_to_end(pdf_sha256)
+        candidate_profile = cached_profile
+    else:
+        with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
+            tmp.write(content)
+            tmp_path = Path(tmp.name)
 
-    parsed = await ResumeParserService.parse_resume_text(raw_text)
+        try:
+            raw_text = PdfService.extract_text_from_pdf(tmp_path)
+        finally:
+            if tmp_path.exists():
+                tmp_path.unlink()
 
-    candidate_profile = CandidateProfile(
-        candidate_name=parsed.candidate_name,
-        email=parsed.email,
-        phone=parsed.phone,
-        university_name=parsed.university_name,
-        degree_major=parsed.degree_major,
-        gpa=parsed.gpa,
-        graduation_year=parsed.graduation_year,
-        batch=parsed.batch,
-        skills=[{"name": s.name, "category": s.category, "proficiency": s.proficiency} for s in parsed.skills],
-        educations=[e.model_dump() for e in parsed.educations],
-        projects=[p.model_dump() for p in parsed.projects],
-        work_experiences=[w.model_dump() for w in parsed.work_experiences],
-        certifications=parsed.certifications,
-    )
+        parsed = await ResumeParserService.parse_resume_text(raw_text)
+
+        candidate_profile = CandidateProfile(
+            candidate_name=parsed.candidate_name,
+            email=parsed.email,
+            phone=parsed.phone,
+            university_name=parsed.university_name,
+            degree_major=parsed.degree_major,
+            gpa=parsed.gpa,
+            graduation_year=parsed.graduation_year,
+            batch=parsed.batch,
+            skills=[{"name": s.name, "category": s.category, "proficiency": s.proficiency} for s in parsed.skills],
+            educations=[e.model_dump() for e in parsed.educations],
+            projects=[p.model_dump() for p in parsed.projects],
+            work_experiences=[w.model_dump() for w in parsed.work_experiences],
+            certifications=parsed.certifications,
+        )
+        _PARSED_RESUME_CACHE[pdf_sha256] = candidate_profile
+        if len(_PARSED_RESUME_CACHE) > _PARSED_RESUME_CACHE_MAXSIZE:
+            _PARSED_RESUME_CACHE.popitem(last=False)
 
     req = MatchRequest(
         candidate_profile=candidate_profile,

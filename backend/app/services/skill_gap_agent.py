@@ -17,7 +17,8 @@ from app.models.m3_schemas import (
 from app.schemas.job import StandardJobPosting
 from app.schemas.matching import CandidateProfile
 from app.services.dataset_loader import DatasetLoaderService
-from app.services.matching_agent import SYNONYM_MAP
+from app.services.matching_agent import ALIAS_TO_SYNONYMS, SYNONYM_MAP
+from app.services.optimized_prompts import build_skill_gap_llm_prompt
 
 ECOSYSTEM_MAP: Dict[str, Set[str]] = {
     "kafka": {"redis", "rabbitmq", "celery", "fastapi", "docker", "event-driven", "backend"},
@@ -184,15 +185,18 @@ class SkillGapAgent:
 
     def _match_skill(self, candidate_skills_norm: Set[str], target_skill: str) -> bool:
         norm_target = self._normalize_token(target_skill)
+        if not norm_target:
+            return False
         if norm_target in candidate_skills_norm:
             return True
 
-        target_synonyms = SYNONYM_MAP.get(norm_target, {norm_target})
+        target_synonyms = ALIAS_TO_SYNONYMS.get(norm_target) or SYNONYM_MAP.get(norm_target, {norm_target})
         if any(syn in candidate_skills_norm for syn in target_synonyms):
             return True
 
         for c_skill in candidate_skills_norm:
-            if c_skill in target_synonyms:
+            c_synonyms = ALIAS_TO_SYNONYMS.get(c_skill, {c_skill})
+            if norm_target in c_synonyms or c_skill in target_synonyms:
                 return True
             if len(norm_target) > 3 and norm_target in c_skill:
                 return True
@@ -202,8 +206,8 @@ class SkillGapAgent:
         return False
 
     def _is_ecosystem_related(self, skill_norm: str, candidate_skills_norm: Set[str]) -> Tuple[bool, Optional[str]]:
-        eco = ECOSYSTEM_MAP.get(skill_norm, set())
-        for syn in SYNONYM_MAP.get(skill_norm, set()):
+        eco = set(ECOSYSTEM_MAP.get(skill_norm, set()))
+        for syn in ALIAS_TO_SYNONYMS.get(skill_norm, SYNONYM_MAP.get(skill_norm, set())):
             eco.update(ECOSYSTEM_MAP.get(syn, set()))
 
         overlap = eco.intersection(candidate_skills_norm)
@@ -214,7 +218,7 @@ class SkillGapAgent:
 
     def _generate_importance(self, item_name: str, category: GapCategory, job: StandardJobPosting) -> str:
         norm_item = self._normalize_token(item_name)
-        synonyms = SYNONYM_MAP.get(norm_item, {norm_item})
+        synonyms = ALIAS_TO_SYNONYMS.get(norm_item) or SYNONYM_MAP.get(norm_item, {norm_item})
 
         matching_resp = [
             r for r in job.responsibilities
@@ -223,18 +227,19 @@ class SkillGapAgent:
 
         if matching_resp:
             duty = matching_resp[0].rstrip(".")
-            return f"Crucial for core operational responsibility: '{duty}'. At {job.company}, proficiency in {item_name} ensures reliable execution of {job.domain} workflows."
+            if len(duty) > 90:
+                duty = duty[:87].rsplit(" ", 1)[0] + "..."
+            return f"Directly supports {job.job_title} duty: '{duty}'."
 
         if category == GapCategory.CRITICAL_MISSING_SKILLS:
-            return f"Mandatory technical prerequisite for the {job.job_title} role. {job.company}'s {job.domain} team relies on {item_name} for production implementation."
-        elif category == GapCategory.PARTIALLY_DEMONSTRATED_SKILLS:
-            return f"Directly supports {job.job_title} duties. While adjacent foundation is present, solidifying {item_name} with end-to-end evidence is necessary for unassisted execution."
-        elif category == GapCategory.PREFERRED_SKILLS:
-            return f"Competitive differentiator for {job.job_title}. Mastering {item_name} sets candidates apart during technical evaluation for {job.company}."
-        elif category == GapCategory.EXPERIENCE_GAPS:
-            return f"Provides confidence in candidate's ability to navigate commercial software engineering practices and collaborative agile delivery at {job.company}."
-        else:
-            return f"Establishes theoretical foundation and compliance with {job.company}'s academic and qualification standards for {job.domain} internships."
+            return f"Required core competency for {job.job_title} at {job.company}."
+        if category == GapCategory.PARTIALLY_DEMONSTRATED_SKILLS:
+            return f"Supports {job.job_title} delivery; needs applied project proof."
+        if category == GapCategory.PREFERRED_SKILLS:
+            return f"Preferred differentiator for {job.company}'s {job.domain} team."
+        if category == GapCategory.EXPERIENCE_GAPS:
+            return f"Signals commercial workflow readiness for {job.company}."
+        return f"Baseline academic fit for {job.company}'s {job.domain} role."
 
     def _generate_recommendation(
         self,
@@ -248,37 +253,36 @@ class SkillGapAgent:
             s if isinstance(s, str) else s.get("name", "")
             for s in candidate.skills
         ]
-        top_skills = [s for s in explicit_skills if s and s.lower() != norm_item][:3]
-        stack_str = ", ".join(top_skills) if top_skills else "Python and core CS principles"
+        top_skills = [s for s in explicit_skills if s and s.lower() != norm_item][:2]
+        stack_str = ", ".join(top_skills) if top_skills else "Python"
 
         if norm_item in ["kafka", "rabbitmq"]:
-            return f"Build on your existing {stack_str} foundation by developing an event-driven microservice utilizing {item_name} for asynchronous message streaming, containerized with Docker."
-        elif norm_item in ["kubernetes", "k8s"]:
-            return f"Extend your Docker containerization experience by deploying a multi-service workload to a local Kubernetes (Minikube or Kind) cluster with custom Ingress, ConfigMaps, and health probes."
-        elif norm_item in ["redis"]:
-            return f"Incorporate Redis caching and session management into your existing FastAPI and database services to demonstrate latency reduction under load."
-        elif norm_item in ["next.js", "react"]:
-            return f"Construct a modern responsive interface using Next.js 15 App Router that consumes your existing {stack_str} REST API endpoints, with clean state management."
-        elif norm_item in ["typescript"]:
-            return f"Migrate a JavaScript or frontend project to TypeScript, implementing strict interfaces, generic API contracts, and robust type checking."
-        elif norm_item in ["aws", "gcp", "azure"]:
-            return f"Deploy your containerized {stack_str} application to {item_name} (using ECS, Cloud Run, or App Service), provisioning IAM roles and monitoring."
-        elif norm_item in ["pytorch", "tensorflow"]:
-            return f"Implement and train a custom neural network using {item_name} alongside your Python background, logging evaluation loss curves and benchmark metrics."
-        elif norm_item in ["langchain", "llms", "rag"]:
-            return f"Architect a retrieval-augmented generation pipeline using {item_name} with local vector search (ChromaDB) connected to a FastAPI backend."
-        elif norm_item in ["c++"]:
-            return f"Implement high-throughput data structures and multithreaded networking utilities in modern C++20, drawing on your Linux systems background."
-        elif norm_item in ["sql", "postgresql", "mysql"]:
-            return f"Design a normalized relational schema with indexing and migration scripts, integrating it into your existing {stack_str} application."
-        elif norm_item in ["ci/cd", "docker"]:
-            return f"Create a GitHub Actions CI/CD workflow that automates testing, linting, and Docker container builds on every pull request."
-        elif category == GapCategory.EXPERIENCE_GAPS:
-            return f"Contribute to open-source repositories or lead a collaborative sprint using Git branch workflows, pull request reviews, and automated CI pipelines to demonstrate commercial team readiness."
-        elif category == GapCategory.QUALIFICATION_GAPS:
-            return f"Emphasize your core engineering coursework, high academic standing, and applied technical projects in your resume header to demonstrate equivalent competency."
-        else:
-            return f"Build a focused demonstration project integrating {item_name} with your proven {stack_str} stack, documenting architectural patterns and test coverage in a GitHub repository."
+            return f"Build an async {item_name} microservice paired with your {stack_str} stack."
+        if norm_item in ["kubernetes", "k8s"]:
+            return f"Deploy your Dockerized {stack_str} app to local Kubernetes (Kind/Minikube) with health probes."
+        if norm_item in ["redis"]:
+            return f"Add Redis caching to your {stack_str} API and benchmark latency gains."
+        if norm_item in ["next.js", "react"]:
+            return f"Build a responsive Next.js/React frontend consuming your {stack_str} REST API."
+        if norm_item in ["typescript"]:
+            return f"Migrate an existing JS project to TypeScript with strict API interface contracts."
+        if norm_item in ["aws", "gcp", "azure"]:
+            return f"Deploy your {stack_str} service on {item_name} with IAM roles and basic telemetry."
+        if norm_item in ["pytorch", "tensorflow"]:
+            return f"Train and benchmark a small {item_name} model using your Python stack."
+        if norm_item in ["langchain", "llms", "rag", "generative ai"]:
+            return f"Build a {item_name} RAG pipeline backed by ChromaDB and FastAPI."
+        if norm_item in ["c++"]:
+            return f"Implement a multithreaded C++20 module demonstrating memory-safe RAII."
+        if norm_item in ["sql", "postgresql", "mysql"]:
+            return f"Design an indexed {item_name} schema and integrate migrations into {stack_str}."
+        if norm_item in ["ci/cd", "docker"]:
+            return f"Add a GitHub Actions CI/CD workflow running pytest and Docker builds on PRs."
+        if category == GapCategory.EXPERIENCE_GAPS:
+            return "Ship open-source PRs or sprint deliverables using Git reviews and CI checks."
+        if category == GapCategory.QUALIFICATION_GAPS:
+            return "Highlight relevant CS coursework, GPA, and applied projects at the top of your resume."
+        return f"Build a focused GitHub project pairing {item_name} with your {stack_str} stack."
 
     def _build_dimension_comparison(self, candidate: CandidateProfile, job: StandardJobPosting) -> DimensionComparison:
         explicit_skills: List[str] = []
@@ -429,25 +433,23 @@ class SkillGapAgent:
         strengths: List[str] = []
 
         if fully_matched_req:
-            top_m = ", ".join(fully_matched_req[:4])
-            strengths.append(f"Strong core technical alignment on mandatory requirements: {top_m}.")
+            strengths.append(f"Matched core technical requirements: {', '.join(fully_matched_req[:4])}.")
 
         if candidate.projects:
             first_proj = candidate.projects[0]
             p_title = first_proj.get("title", "Applied Engineering") if isinstance(first_proj, dict) else getattr(first_proj, "title", "Applied Engineering")
-            strengths.append(f"Demonstrated hands-on architectural experience through verified project '{p_title}'.")
+            strengths.append(f"Applied technical project evidence in '{p_title}'.")
 
         if fully_matched_pref:
-            top_p = ", ".join(fully_matched_pref[:3])
-            strengths.append(f"Bonus qualification match on preferred tools: {top_p}.")
+            strengths.append(f"Preferred skill match: {', '.join(fully_matched_pref[:3])}.")
 
         if candidate.gpa and candidate.gpa >= 3.5:
-            strengths.append(f"Strong academic foundation with a {candidate.gpa:.2f} GPA in {candidate.degree_major or 'Computer Science'}.")
+            strengths.append(f"Strong academics: {candidate.gpa:.2f} GPA ({candidate.degree_major or 'CS'}).")
         elif candidate.degree_major:
-            strengths.append(f"Direct degree alignment with academic background in {candidate.degree_major}.")
+            strengths.append(f"Degree alignment in {candidate.degree_major}.")
 
         if candidate.certifications:
-            strengths.append(f"Verified industry certification: {', '.join(candidate.certifications[:2])}.")
+            strengths.append(f"Certified: {', '.join(candidate.certifications[:2])}.")
 
         return strengths[:5]
 
@@ -461,20 +463,20 @@ class SkillGapAgent:
         plan: List[str] = []
 
         for cg in critical_gaps[:2]:
-            plan.append(f"Address critical missing skill '{cg.item_name}': {cg.recommendation}")
+            plan.append(f"[High] {cg.item_name}: {cg.recommendation}")
 
         for pg in partial_gaps[:2]:
-            plan.append(f"Solidify partially demonstrated skill '{pg.item_name}': Build an end-to-end repository module showcasing practical implementation.")
+            plan.append(f"[Medium] {pg.item_name}: {pg.recommendation}")
 
         for eg in exp_gaps[:1]:
-            plan.append(f"Bridge industry experience gap: {eg.recommendation}")
+            plan.append(f"[Experience] {eg.recommendation}")
 
         for prg in pref_gaps[:1]:
-            plan.append(f"Gain competitive edge: Spend 1-2 weeks acquiring preferred skill '{prg.item_name}' to exceed standard role criteria.")
+            plan.append(f"[Preferred] {prg.item_name}: {prg.recommendation}")
 
         if not plan:
-            plan.append("Conduct a comprehensive technical mock interview focusing on system design and algorithmic optimization.")
-            plan.append("Polish resume project bullet points with quantified business metrics (latency reduction, throughput gains).")
+            plan.append("Run timed mock interviews focused on system design and project trade-offs.")
+            plan.append("Quantify resume bullet metrics (latency, throughput, test coverage).")
 
         return plan[:5]
 
@@ -535,7 +537,7 @@ class SkillGapAgent:
                         item_name=req_skill,
                         category=GapCategory.PARTIALLY_DEMONSTRATED_SKILLS,
                         severity=Severity.MEDIUM.value,
-                        current_evidence="Listed in candidate's technical skills profile, but lacks practical project or internship implementation evidence.",
+                        current_evidence="Listed in skills, but lacks project/internship evidence.",
                         importance_for_role=imp,
                         recommendation=rec,
                     )
@@ -550,7 +552,7 @@ class SkillGapAgent:
                         item_name=req_skill,
                         category=GapCategory.PARTIALLY_DEMONSTRATED_SKILLS,
                         severity=Severity.MEDIUM.value,
-                        current_evidence=f"Demonstrated in project/experience descriptions ({cite_str}), but omitted from primary technical skills section.",
+                        current_evidence=f"Used in {cite_str}; missing from primary skills list.",
                         importance_for_role=imp,
                         recommendation=rec,
                     )
@@ -567,7 +569,7 @@ class SkillGapAgent:
                             item_name=req_skill,
                             category=GapCategory.PARTIALLY_DEMONSTRATED_SKILLS,
                             severity=Severity.MEDIUM.value,
-                            current_evidence="Mentioned contextually within project or profile narrative, but lacks dedicated technical breakdown.",
+                            current_evidence="Mentioned in narrative; lacks explicit technical breakdown.",
                             importance_for_role=imp,
                             recommendation=rec,
                         )
@@ -580,7 +582,7 @@ class SkillGapAgent:
                             item_name=req_skill,
                             category=GapCategory.PARTIALLY_DEMONSTRATED_SKILLS,
                             severity=Severity.MEDIUM.value,
-                            current_evidence=f"Candidate possesses related ecosystem foundation in {related_tool}, but lacks direct {req_skill} implementation.",
+                            current_evidence=f"Adjacent skill ({related_tool}) present; no direct {req_skill} proof.",
                             importance_for_role=imp,
                             recommendation=rec,
                         )
@@ -593,7 +595,7 @@ class SkillGapAgent:
                             item_name=req_skill,
                             category=GapCategory.CRITICAL_MISSING_SKILLS,
                             severity=Severity.HIGH.value,
-                            current_evidence="No demonstrated evidence found in skills, projects, or work history.",
+                            current_evidence="Not evidenced in skills, projects, or work history.",
                             importance_for_role=imp,
                             recommendation=rec,
                         )
@@ -620,7 +622,7 @@ class SkillGapAgent:
                         item_name=pref_skill,
                         category=GapCategory.PARTIALLY_DEMONSTRATED_SKILLS,
                         severity=Severity.LOW.value,
-                        current_evidence="Listed in technical skills, but lacks practical repository or internship implementation.",
+                        current_evidence="Listed in skills; lacks repo/internship proof.",
                         importance_for_role=imp,
                         recommendation=rec,
                     )
@@ -633,7 +635,7 @@ class SkillGapAgent:
                         item_name=pref_skill,
                         category=GapCategory.PREFERRED_SKILLS,
                         severity=Severity.LOW.value,
-                        current_evidence="Optional preferred skill; not currently evidenced in candidate profile.",
+                        current_evidence="Optional preferred skill not currently in profile.",
                         importance_for_role=imp,
                         recommendation=rec,
                     )
@@ -648,7 +650,7 @@ class SkillGapAgent:
                     item_name="Commercial Internship Experience",
                     category=GapCategory.EXPERIENCE_GAPS,
                     severity=Severity.MEDIUM.value,
-                    current_evidence=f"Candidate has {len(candidate.projects)} verified academic/personal projects, but no prior formal commercial software engineering internships.",
+                    current_evidence=f"{len(candidate.projects)} verified projects; no formal prior internship listed.",
                     importance_for_role=imp,
                     recommendation=rec,
                 )
@@ -669,7 +671,7 @@ class SkillGapAgent:
                     item_name=f"{job.domain} Industry Experience",
                     category=GapCategory.EXPERIENCE_GAPS,
                     severity=Severity.MEDIUM.value,
-                    current_evidence=f"Prior internship experience is centered on general software engineering rather than specialized {job.domain} development.",
+                    current_evidence=f"Prior work focused outside {job.domain}.",
                     importance_for_role=imp,
                     recommendation=rec,
                 )
@@ -689,7 +691,7 @@ class SkillGapAgent:
                     item_name=f"{job.domain} Production Projects",
                     category=GapCategory.EXPERIENCE_GAPS,
                     severity=Severity.MEDIUM.value,
-                    current_evidence=f"Candidate has {len(domain_projects)} dedicated {job.domain} project(s), whereas competitive applicants typically demonstrate multiple focused repositories.",
+                    current_evidence=f"{len(domain_projects)} focused {job.domain} project(s) vs. 2+ recommended.",
                     importance_for_role=imp,
                     recommendation=rec,
                 )
@@ -705,7 +707,7 @@ class SkillGapAgent:
                     item_name="Computer Science / STEM Academic Major",
                     category=GapCategory.QUALIFICATION_GAPS,
                     severity=Severity.MEDIUM.value,
-                    current_evidence=f"Candidate major is '{candidate.degree_major}', while job specifies Computer Science or related STEM disciplines.",
+                    current_evidence=f"Major '{candidate.degree_major}' differs from typical CS/STEM target.",
                     importance_for_role=imp,
                     recommendation=rec,
                 )
@@ -719,7 +721,7 @@ class SkillGapAgent:
                     item_name="Academic GPA Threshold",
                     category=GapCategory.QUALIFICATION_GAPS,
                     severity=Severity.LOW.value,
-                    current_evidence=f"Candidate GPA is {candidate.gpa:.2f}, which is below preferred academic thresholds (>= 3.00).",
+                    current_evidence=f"GPA {candidate.gpa:.2f} is below preferred >= 3.00.",
                     importance_for_role=imp,
                     recommendation=rec,
                 )
